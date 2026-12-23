@@ -152,10 +152,11 @@ local function object_name(obj)
 end
 
 local function object_class(obj)
+    if not is_valid(obj) then return "<unknown>" end
     local ok, class_name = pcall(function() return feature_field.class_name_of(obj) end)
     if ok and class_name then return class_name end
     local ok_cls, cls = pcall(function() return obj:GetClass() end)
-    if ok_cls and cls ~= nil then
+    if ok_cls and is_valid(cls) then
         local ok_name, name = pcall(function() return cls:GetName() end)
         if ok_name and name and tostring(name) ~= "" then return tostring(name) end
     end

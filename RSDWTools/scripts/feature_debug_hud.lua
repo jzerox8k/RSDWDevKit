@@ -62,9 +62,9 @@ local function safe_fname(obj, getter)
 end
 
 local function obj_class(obj)
-    if not obj then return nil end
+    if not is_valid(obj) then return nil end
     local ok, cls = pcall(function() return obj:GetClass() end)
-    if not ok or not cls then return nil end
+    if not ok or not is_valid(cls) then return nil end
     return cls
 end
 

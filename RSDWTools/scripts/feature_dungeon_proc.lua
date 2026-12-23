@@ -2056,8 +2056,9 @@ local function append_common_actor_call_checks(report, lines, obj)
     append_call_result(report, lines, "GetName", function() return obj:GetName() end)
     append_call_result(report, lines, "GetFullName", function() return obj:GetFullName() end)
     append_call_result(report, lines, "GetClass.GetName", function()
+        if not is_valid(obj) then return nil end
         local cls = obj:GetClass()
-        if cls then return cls:GetName() end
+        if is_valid(cls) then return cls:GetName() end
         return nil
     end)
     append_call_result(report, lines, "K2_GetActorLocation", function() return obj:K2_GetActorLocation() end, vec_text)
@@ -2151,8 +2152,9 @@ local function teleport_callone_spec(call_name)
         return "GetName", function(teleport) return teleport:GetName() end, nil
     elseif key == "class" then
         return "GetClass.GetName", function(teleport)
+            if not is_valid(teleport) then return nil end
             local cls = teleport:GetClass()
-            if cls then return cls:GetName() end
+            if is_valid(cls) then return cls:GetName() end
             return nil
         end, nil
     elseif key == "netmode" then

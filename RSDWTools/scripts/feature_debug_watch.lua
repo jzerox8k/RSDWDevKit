@@ -61,9 +61,9 @@ local function jnum(n) return tostring(tonumber(n) or 0) end
 local function jbool(b) return b and "true" or "false" end
 
 local function safe_class_name(obj)
-    if not obj then return "" end
+    if not is_valid(obj) then return "" end
     local ok, cls = pcall(function() return obj:GetClass() end)
-    if not ok or not cls then return "" end
+    if not ok or not is_valid(cls) then return "" end
     local ok2, fn = pcall(function() return cls:GetFName() end)
     if not ok2 or not fn then return "" end
     local ok3, name = pcall(function() return fn:ToString() end)

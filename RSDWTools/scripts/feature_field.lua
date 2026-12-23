@@ -323,6 +323,16 @@ local function step_into(obj, step)
     -- from indexing a stale wrapper that pcall couldn't catch because
     -- the access violation was in C++ land. Cheap pre-check here cuts
     -- the whole class of crash.
+    if type(obj) == "userdata" then
+        -- Null/stale UObject* properties come back from UE4SS as UObject
+        -- userdata wrappers whose underlying pointer is nullptr (not nil).
+        -- Catch those early via :IsValid() so we never dispatch further
+        -- native calls on them.
+        local ok_v, valid = pcall(function() return obj:IsValid() end)
+        if ok_v and valid == false then
+            return nil, "invalid UObject"
+        end
+    end
     if type(obj) == "userdata" and not safety.is_uobject(obj) then
         local kind = safety.classify(obj) or "unknown"
         local safe_to_step = (kind == "soft_ref") or (kind == "tarray") or (kind == "text_like")

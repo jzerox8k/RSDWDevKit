@@ -96,7 +96,9 @@ end
 -- ============================================================
 
 local function is_valid(obj)
-    return obj and obj.IsValid and obj:IsValid()
+    if type(obj) ~= "userdata" then return false end
+    local ok, valid = pcall(function() return obj:IsValid() end)
+    return ok and valid == true
 end
 
 local function safe_fname(obj, getter)
@@ -115,9 +117,9 @@ end
 
 -- Returns the class FName of an arbitrary UObject (or "").
 local function obj_class_name(obj)
-    if not obj then return "" end
+    if not is_valid(obj) then return "" end
     local ok, cls = pcall(function() return obj:GetClass() end)
-    if not ok or not cls then return "" end
+    if not ok or not is_valid(cls) then return "" end
     return safe_fname(cls, "GetFName")
 end
 
@@ -135,9 +137,9 @@ end
 -- the underlying object.
 local function build_class_chain(obj)
     local chain = {}
-    if not obj then return chain end
+    if not is_valid(obj) then return chain end
     local ok_cls, cls = pcall(function() return obj:GetClass() end)
-    if not ok_cls or not cls then return chain end
+    if not ok_cls or not is_valid(cls) then return chain end
     local current = cls
     for _ = 1, 64 do
         local ok_valid, valid = pcall(function() return current:IsValid() end)
@@ -1429,7 +1431,7 @@ function M.func_call(arg)
             if m and m[method] then exists = true ; break end
         end
     end
-    if not exists then
+    if not exists and is_valid(target) then
         -- Walk live class chain. Cheap because UClass already has
         -- the function map in memory.
         pcall(function()
@@ -1567,6 +1569,7 @@ local function _flatten_obj_full(obj, recurse)
     -- Bounded to 1 hop by default : deeper walks balloon (every
     -- subobject references the world / outer / class) and the
     -- attribute-set use case only needs depth 1.
+    if not is_valid(obj) then return out end
     local cls = nil
     pcall(function() cls = obj:GetClass() end)
     if not is_valid(cls) then return out end

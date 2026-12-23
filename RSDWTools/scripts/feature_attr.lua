@@ -93,9 +93,9 @@ end
 --   2) GetClass():GetFName():ToString()
 --   3) tail of GetClass():GetFullName() after the last "." or "/"
 local function runtime_class_name(obj)
-    if not obj or not obj.GetClass then return nil end
+    if not feature_actor.is_valid_object(obj) then return nil end
     local ok_cls, cls = pcall(function() return obj:GetClass() end)
-    if not ok_cls or not cls then return nil end
+    if not ok_cls or not feature_actor.is_valid_object(cls) then return nil end
 
     if cls.GetName then
         local ok, name = pcall(function() return cls:GetName() end)

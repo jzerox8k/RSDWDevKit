@@ -179,10 +179,11 @@ local function scale_line(scale)
 end
 
 local function grab_block_reason(a)
+    if not feature_actor.is_valid_object(a) then return nil end
     local cls_name, full_name
     pcall(function()
         local c = a:GetClass()
-        if c then cls_name = c:GetName() end
+        if feature_actor.is_valid_object(c) then cls_name = c:GetName() end
     end)
     pcall(function() full_name = a:GetFullName() end)
     local hay = ((cls_name or "") .. " " .. (full_name or "")):lower()
@@ -925,15 +926,19 @@ local function _trace_from_camera(distance)
         local cclass = "<no component>"
         local comp_raw = hit.Component
         if comp_raw then
-            -- Try class name without going through is_valid_object,
-            -- which rejects non-UObject userdata wrappers.
+            -- Probe IsValid before GetClass: null/stale UObject* wrappers
+            -- pass truthiness and have GetClass, but GetClass() AVs on nullptr.
             local okc, cn = pcall(function()
-                if comp_raw.GetClass then
+                local ok_v, valid = pcall(function() return comp_raw:IsValid() end)
+                if ok_v and valid and comp_raw.GetClass then
                     local c = comp_raw:GetClass()
-                    if c and c.GetFName then return c:GetFName():ToString() end
-                    if c and c.GetName then return c:GetName() end
+                    local ok_cv, cvalid = pcall(function() return c:IsValid() end)
+                    if ok_cv and cvalid then
+                        if c.GetFName then return c:GetFName():ToString() end
+                        if c.GetName then return c:GetName() end
+                    end
                 end
-                if comp_raw.GetFullName then return comp_raw:GetFullName() end
+                if ok_v and valid and comp_raw.GetFullName then return comp_raw:GetFullName() end
                 return nil
             end)
             if okc and cn then cclass = tostring(cn) end

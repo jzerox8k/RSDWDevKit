@@ -91,13 +91,22 @@ end
 -- do not. We previously tested via has_method(val, "IsA"), but UE4SS
 -- only exposes IsA through colon-dispatch on a metatable __index FUNCTION,
 -- not a method table -- so raw indexing for "IsA" returns nil even for
--- valid UObjects, making every chip render as "UnknownClass". Calling
--- :GetClass() through pcall is a cheap, definitive shape probe and
--- doubles as the data we'd fetch next anyway.
+-- valid UObjects, making every chip render as "UnknownClass".
+--
+-- IMPORTANT: Probe :IsValid() BEFORE :GetClass(). Reading a null or stale
+-- UObject* property in UE4SS returns a LuaType::UObject userdata wrapper
+-- whose internal m_object pointer is nullptr (not Lua nil). UE4SS's
+-- UObject:GetClass() binding dereferences m_object->ClassPrivate (+0x10)
+-- without a null check, causing an uncatchable C++ access violation even
+-- inside pcall. :IsValid() checks the underlying pointer safely first.
 function M.is_uobject(val)
     if type(val) ~= "userdata" then return false end
+    local ok_valid, valid = pcall(function() return val:IsValid() end)
+    if not ok_valid or not valid then return false end
     local ok, cls = pcall(function() return val:GetClass() end)
-    return ok and cls ~= nil
+    if not ok or not cls then return false end
+    local ok_cls_valid, cls_valid = pcall(function() return cls:IsValid() end)
+    return ok_cls_valid and cls_valid == true
 end
 
 -- Does the value look like a UE4SS-exposed TArray? TArray userdata
@@ -181,7 +190,7 @@ function M.describe(val)
 
     if kind == "uobject" then
         local ok_cls, cls = M.guard(function() return val:GetClass() end)
-        if ok_cls and cls then
+        if ok_cls and cls and M.is_uobject(cls) then
             local ok_name, name = M.guard(function() return cls:GetName() end)
             if ok_name and type(name) == "string" then return "<obj:" .. name .. ">" end
         end
@@ -292,7 +301,7 @@ end
 function M.class_name_of(val)
     if not M.is_uobject(val) then return nil end
     local ok_cls, cls = M.guard(function() return val:GetClass() end)
-    if not ok_cls or not cls then return nil end
+    if not ok_cls or not cls or not M.is_uobject(cls) then return nil end
     local ok_n, name = M.guard(function() return cls:GetName() end)
     if ok_n and type(name) == "string" then return name end
     return nil

@@ -157,6 +157,7 @@ local function fname_to_string(n)
 end
 
 local function widget_class_name(w)
+    if not is_valid(w) then return "<unknown>" end
     -- GetClass()/GetFName()/ToString() chains three vtable calls; on a stale
     -- TWeakObjectPtr that's a guaranteed AV. Try the cheapest path first:
     -- GetFullName already encodes the class name as the leading token (e.g.
@@ -169,7 +170,7 @@ local function widget_class_name(w)
     -- Fallback: Class chain.
     local cls
     pcall(function() cls = w:GetClass() end)
-    if not cls then return "<unknown>" end
+    if not is_valid(cls) then return "<unknown>" end
     local name
     pcall(function() name = cls:GetFName() end)
     return fname_to_string(name)
@@ -357,8 +358,10 @@ function M.scan_widgets(scope)
         -- a Push call on a stale id has nothing to work with.
         if src_label:sub(1, 7) == "active:" or src_label:sub(1, 7) == "pooled:" then
             local cls_obj
-            pcall(function() cls_obj = w:GetClass() end)
-            widget_state[next_id].class = cls_obj
+            if is_valid(w) then
+                pcall(function() cls_obj = w:GetClass() end)
+            end
+            widget_state[next_id].class = is_valid(cls_obj) and cls_obj or nil
             local container, container_name = find_container_outer(w)
             widget_state[next_id].container = container
             widget_state[next_id].container_name = container_name
