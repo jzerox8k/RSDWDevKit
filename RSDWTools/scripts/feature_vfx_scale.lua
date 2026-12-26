@@ -98,6 +98,55 @@ local function read_active_spell_charge(spell_substr)
     return best
 end
 
+local function play_charge_ready_jingle(world_ctx, elem)
+    if not is_valid(world_ctx) then return false end
+    local gs = StaticFindObject and select(2, pcall(StaticFindObject, "/Script/Engine.Default__GameplayStatics")) or nil
+    if not is_valid(gs) then return false end
+    local path = string.format("/Game/Audio/MetasoundSources/Player/StatusEffects/MSS_Pl_Status_AnimaFullyCharged_%s.MSS_Pl_Status_AnimaFullyCharged_%s", elem, elem)
+    local snd = StaticFindObject and select(2, pcall(StaticFindObject, path)) or nil
+    if not is_valid(snd) and LoadAsset then
+        local ok_l, o = pcall(LoadAsset, path)
+        if ok_l then snd = o end
+    end
+    if not is_valid(snd) then
+        print(string.format("[RSDWTools] ChargeJingle[%s]: sound not found\n", elem))
+        return false
+    end
+    local ok_p, err_p = pcall(function()
+        gs:PlaySound2D(world_ctx, snd, 1.0, 1.0, 0.0, nil, world_ctx, true)
+    end)
+    print(string.format("[RSDWTools] ChargeJingle[%s]: ok=%s err=%s\n", elem, tostring(ok_p), tostring(err_p)))
+    return ok_p
+end
+
+local function spawn_charge_ready_vfx(world_ctx, ns_path, scale, fwd_off, z_off)
+    if not is_valid(world_ctx) then return false end
+    local lib = StaticFindObject and select(2, pcall(StaticFindObject, "/Script/Niagara.Default__NiagaraFunctionLibrary")) or nil
+    if not is_valid(lib) then return false end
+    local ns = StaticFindObject and select(2, pcall(StaticFindObject, ns_path)) or nil
+    if not is_valid(ns) and LoadAsset then
+        local ok_l, o = pcall(LoadAsset, ns_path)
+        if ok_l then ns = o end
+    end
+    if not is_valid(ns) then
+        print("[RSDWTools] ChargeVFX: system not found: " .. tostring(ns_path) .. "\n")
+        return false
+    end
+    local ok_p, err_p = pcall(function()
+        local loc = world_ctx:K2_GetActorLocation()
+        local fwd = world_ctx:GetActorForwardVector()
+        local pos = {
+            X = (loc.X or 0) + (fwd.X or 0) * (fwd_off or 60.0),
+            Y = (loc.Y or 0) + (fwd.Y or 0) * (fwd_off or 60.0),
+            Z = (loc.Z or 0) + (z_off or 30.0),
+        }
+        local sc = scale or 0.6
+        lib:SpawnSystemAtLocation(world_ctx, ns, pos, { Pitch = 0, Yaw = 0, Roll = 0 }, { X = sc, Y = sc, Z = sc }, true, true, 0, true)
+    end)
+    print(string.format("[RSDWTools] ChargeVFX: ok=%s err=%s\n", tostring(ok_p), tostring(err_p)))
+    return ok_p
+end
+
 local function scale_actor(actor, s)
     if not is_valid(actor) or type(s) ~= "number" then return end
     pcall(function()
@@ -384,6 +433,8 @@ local function install_hooks()
                         local ok_ht, ht = pcall(function() return rt.HoldingTime end)
                         if (not ok_rel or not rel) and ok_ht and type(ht) == "number" and ht >= 2.50 then
                             pcall(function() sd.InputHoldingLoopExitType = 0 end)
+                            play_charge_ready_jingle(inst, "Water")
+                            spawn_charge_ready_vfx(inst, "/Game/Art/VFX/Library/Combat/Magic/Water/AttackSecondary/NS_Player_Water_Cast_Secondary_OrbExplosion.NS_Player_Water_Cast_Secondary_OrbExplosion", 0.6, 55.0, 35.0)
                             print(string.format("[RSDWTools] WaterGate:Unlock mode=%s gen=%d ht=%.2f -> exit=0\n", is_staff and "STAFF" or "WAND", my_gen, ht))
                             if is_staff then
                                 watch_staff_release()
