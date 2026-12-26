@@ -110,7 +110,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Earth.ITEM_Rune_Earth /Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW",
+          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Earth.ITEM_Rune_Earth /Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -140,7 +140,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Air.ITEM_Rune_Air /Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Primary_Air_04.DA_Spell_Primary_Air_04",
+          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Air.ITEM_Rune_Air /Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -160,7 +160,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Fire.ITEM_Rune_Fire /Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Primary_Fire_04.DA_Spell_Primary_Fire_04",
+          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Fire.ITEM_Rune_Fire /Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -170,7 +170,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Water.ITEM_Rune_Water /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03",
+          "value": "player.field.map_set_asset asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C EquippedMagicAmmoToSecondaryStarterAbility /Game/Gameplay/Items/Resources/Magic/ITEM_Rune_Water.ITEM_Rune_Water /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -206,17 +206,7 @@
           "kind": "raw"
         },
         {
-          "name": "Staff Water 2->4 Swap",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_02.DA_Spell_Primary_Water_02:SpellModule_Chaining_0 ChainedAbility /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Staff Water 3 No Chain",
+          "name": "Staff Water 3-Hit Cap",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -231,6 +221,16 @@
           "reach_spec": "",
           "field": "",
           "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Abilities/AttackSpells/PA_SecondaryMagicAttack_BaseAction.Default__PA_SecondaryMagicAttack_BaseAction_C RequiredPerk /Game/Gameplay/Character/Player/PerksV2/Magic/PerkV2_Magic_ExtendCombo.PerkV2_Magic_ExtendCombo",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Staff Hold Required",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Abilities/AttackSpells/PA_SecondaryMagicAttack_BaseAction.Default__PA_SecondaryMagicAttack_BaseAction_C bRequiresHolding true",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -256,7 +256,7 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Air Unblock Move",
+          "name": "Air HOLD Unblock Move",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -266,7 +266,7 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Air Enable Strafe",
+          "name": "Air HOLD Enable Strafe",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -276,7 +276,7 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Air Move Speed",
+          "name": "Air HOLD Move Speed",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -286,37 +286,57 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Earth Unblock Move",
+          "name": "Air HOLD Exit Gate 2",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_PlayMontage_0 bShouldBlockMovement false",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 2",
           "type": "",
           "ue_type": "",
           "kind": "raw"
         },
         {
-          "name": "Wand Earth Enable Strafe",
+          "name": "Earth HOLD Unblock Move",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_PlayMontage_0 bShouldEnableStrafing true",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldBlockMovement false",
           "type": "",
           "ue_type": "",
           "kind": "raw"
         },
         {
-          "name": "Wand Earth Move Speed",
+          "name": "Earth HOLD Enable Strafe",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_PlayMontage_0 MaxMovementSpeedDuringMontage 300.0",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldEnableStrafing true",
           "type": "",
           "ue_type": "",
           "kind": "raw"
         },
         {
-          "name": "Wand Fire Unblock Move",
+          "name": "Earth HOLD Move Speed",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 MaxMovementSpeedDuringMontage 300.0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Earth HOLD Exit Gate 2",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 2",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire HOLD Unblock Move",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -326,7 +346,7 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Fire Enable Strafe",
+          "name": "Fire HOLD Enable Strafe",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -336,7 +356,7 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Fire Move Speed",
+          "name": "Fire HOLD Move Speed",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -346,7 +366,17 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Water Unblock Move",
+          "name": "Fire HOLD Exit Gate 2",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 2",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Water HOLD Unblock Move",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -356,7 +386,7 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Water Enable Strafe",
+          "name": "Water HOLD Enable Strafe",
           "class": "",
           "reach_spec": "",
           "field": "",
@@ -366,11 +396,141 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Water Move Speed",
+          "name": "Water HOLD Move Speed",
           "class": "",
           "reach_spec": "",
           "field": "",
           "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_PlayMontage_0 MaxMovementSpeedDuringMontage 300.0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Water HOLD Exit Gate 2",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 2",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire Gate SubObj",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD /Script/Dominion.AbilityModule_Blueprint SpellModule_Blueprint_Gate",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire Gate Class",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Blueprint_Gate BlueprintGraphClass /Game/Gameplay/Character/Player/Spells/Combat/Earth/SMBG_Primary_Earth_ApplyAmor_Base.SMBG_Primary_Earth_ApplyAmor_Base_C",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire Gate Name",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Blueprint_Gate ModuleName ChargeGateBP",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire Gate TrigOff",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Blueprint_Gate Triggers.bHasStateTrigger false",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire Gate State0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Blueprint_Gate Triggers.StateTrigger 0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Fire Attach Gate",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.array_add_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Blueprint_Gate",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Air Gate SubObj",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD /Script/Dominion.AbilityModule_Blueprint SpellModule_Blueprint_Gate",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Air Gate Class",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Blueprint_Gate BlueprintGraphClass /Game/Gameplay/Character/Player/Spells/Combat/Earth/SMBG_Primary_Earth_ApplyAmor_Base.SMBG_Primary_Earth_ApplyAmor_Base_C",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Air Gate Name",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Blueprint_Gate ModuleName ChargeGateBP",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Air Gate TrigOff",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Blueprint_Gate Triggers.bHasStateTrigger false",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Air Gate State0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Blueprint_Gate Triggers.StateTrigger 0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Air Attach Gate",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.array_add_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Blueprint_Gate",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -500,7 +660,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03 /Script/Dominion.AbilityModule_CostSpecialCharge SpellModule_CostSpecialCharge_Mod",
+          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04 /Script/Dominion.AbilityModule_CostSpecialCharge SpellModule_CostSpecialCharge_Mod",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -510,7 +670,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_CostSpecialCharge_Mod Amount 40.0",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_CostSpecialCharge_Mod Amount 40.0",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -520,7 +680,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_CostSpecialCharge_Mod ModuleName CostSpecialCharge",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_CostSpecialCharge_Mod ModuleName CostSpecialCharge",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -530,7 +690,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_CostSpecialCharge_Mod Triggers.bHasStateTrigger true",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_CostSpecialCharge_Mod Triggers.bHasStateTrigger true",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -540,7 +700,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_CostSpecialCharge_Mod Triggers.StateTrigger 1",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_CostSpecialCharge_Mod Triggers.StateTrigger 1",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -550,7 +710,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.array_add_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03 Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_CostSpecialCharge_Mod",
+          "value": "player.field.array_add_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04 Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_CostSpecialCharge_Mod",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -646,136 +806,6 @@
           "kind": "raw"
         },
         {
-          "name": "Earth Staff Unblock Move",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldBlockMovement false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Enable Strafe",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldEnableStrafing true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Move Speed",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 MaxMovementSpeedDuringMontage 300.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Staff Hold Required",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Abilities/AttackSpells/PA_SecondaryMagicAttack_BaseAction.Default__PA_SecondaryMagicAttack_BaseAction_C bRequiresHolding true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Hold Gate",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 2",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Const1 SubObj",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C /Script/Engine.CurveFloat Curve_Const_1",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Const1 Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.curve_set asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C:Curve_Const_1 FloatCurve 0.0:1.0 1.0:1.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Flat Charge",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_ChargeUpTracker_0 NormalizedHoldingTimeToValue.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Staff.Default__BP_MagicAttackCollection_Staff_C:Curve_Const_1",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Dmg NoCharge",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_Damage_0 bUseChargeUpTracker false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Dmg 17",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_Damage_0 DamageAmount 17.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff AoE NoCharge",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_Shape_0 bUseChargeUpTracker false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Radius 600",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_Shape_0.DominionShape_Sphere_0 Radius 600.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Earth Staff Dur NoCharge",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_ExpireAfterDuration_0 bUseChargeUpTracker false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
           "name": "Earth Wand At Feet",
           "class": "",
           "reach_spec": "",
@@ -796,16 +826,6 @@
           "kind": "raw"
         },
         {
-          "name": "Earth Wand Dmg 10",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Damage_0 DamageAmount 10.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
           "name": "Earth Wand Mute AoE SFX",
           "class": "",
           "reach_spec": "",
@@ -816,611 +836,31 @@
           "kind": "raw"
         },
         {
-          "name": "Wand Charge Curve SubObj",
+          "name": "Water04 Spawn Trigger On",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C /Script/Engine.CurveFloat Curve_WandCharge_Range",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.bHasStateTrigger true",
           "type": "",
           "ue_type": "",
           "kind": "raw"
         },
         {
-          "name": "Wand Charge Curve 75-125",
+          "name": "Water04 Spawn Activated",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.curve_set asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Range FloatCurve 0.0:0.75 1.0:1.25",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.StateTrigger 1",
           "type": "",
           "ue_type": "",
           "kind": "raw"
         },
         {
-          "name": "Wand Ident Curve SubObj",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C /Script/Engine.CurveFloat Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Ident Curve 0-2",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.curve_set asset:/Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity FloatCurve 0.0:0.0 2.0:2.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand VFX Scale On",
+          "name": "Magic Charge Gates On",
           "class": "",
           "reach_spec": "",
           "field": "",
           "value": "world.vfx_charge_scale on",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air Charge 3s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_ChargeUpTracker_0 MaxChargeUpTime 3.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air Charge 75-125",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_ChargeUpTracker_0 NormalizedHoldingTimeToValue.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Range",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air Dmg Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Damage_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air Dmg Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Damage_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air Dmg Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Damage_0 ChargeUpValueToDamageMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air AoE Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Shape_1 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air AoE Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Shape_1 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Air AoE Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Shape_1 ChargeUpValueToSizeMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Charge 3s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_ChargeUpTracker_0 MaxChargeUpTime 3.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Charge 75-125",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_ChargeUpTracker_0 NormalizedHoldingTimeToValue.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Range",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dmg Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Damage_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dmg Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Damage_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dmg Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Damage_0 ChargeUpValueToDamageMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dmg Force 100",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Damage_0 Force 100.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire AoE Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Shape_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire AoE Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Shape_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire AoE Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Shape_0 ChargeUpValueToSizeMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Base Dur 5s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_ExpireAfterDuration_0 Duration 5.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dur Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_ExpireAfterDuration_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dur Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_ExpireAfterDuration_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Fire Dur Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_ExpireAfterDuration_0 ChargeUpToDurationMultiplierCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Charge 3s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_ChargeUpTracker_0 MaxChargeUpTime 3.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Charge 75-125",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_ChargeUpTracker_0 NormalizedHoldingTimeToValue.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Range",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Dmg Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_Damage_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Dmg Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_Damage_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Dmg Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_Damage_0 ChargeUpValueToDamageMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water AoE Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_Shape_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water AoE Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_Shape_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water AoE Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_Shape_0 ChargeUpValueToSizeMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Dur Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_ExpireAfterDuration_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Dur Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_ExpireAfterDuration_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Water Dur Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_ExpireAfterDuration_0 ChargeUpToDurationMultiplierCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Hold SubObj",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW /Script/Dominion.AbilityModule_InputHoldingTracker SpellModule_InputHoldingTracker_Mod",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Hold Name",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_InputHoldingTracker_Mod ModuleName InputHoldingTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Hold Exit",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_InputHoldingTracker_Mod InputHoldingLoopExitType 0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Hold TrigOff",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_InputHoldingTracker_Mod Triggers.bHasStateTrigger false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Hold State0",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_InputHoldingTracker_Mod Triggers.StateTrigger 0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Attach Hold",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.array_add_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_InputHoldingTracker_Mod",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge SubObj",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.subobj_ensure asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW /Script/Dominion.AbilityModule_ChargeUpTracker SpellModule_ChargeUpTracker_Mod",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge Name",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge 3s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod MaxChargeUpTime 3.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge HoldRef",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod InputHoldingTrackerModule.ModuleName InputHoldingTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge 75-125",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod NormalizedHoldingTimeToValue.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Range",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge TrigOff",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod Triggers.bHasStateTrigger false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge State0",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod Triggers.StateTrigger 0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Attach Charge",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.array_add_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ChargeUpTracker_Mod",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Charge Anim",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_PlayMontage_0 Montage /Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Earth_Secondary_Conjure.AM_PlayerM_Attack_Magic_Earth_Secondary_Conjure",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Dmg Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Damage_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Dmg Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Damage_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Dmg Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Damage_0 ChargeUpValueToDamageMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth AoE Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Shape_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth AoE Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Shape_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth AoE Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_Shape_0 ChargeUpValueToSizeMultiplier.ExternalCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Dur Charge On",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ExpireAfterDuration_0 bUseChargeUpTracker true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Dur Tracker",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ExpireAfterDuration_0 ChargeUpTrackerModule.ModuleName ChargeUpTracker",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Wand Earth Dur Curve",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set_asset asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Primary_Earth_04_NEW.DA_Spell_Primary_Earth_04_NEW:SpellModule_ExpireAfterDuration_0 ChargeUpToDurationMultiplierCurve /Game/Gameplay/Character/Player/Attacks/Magic/BP_MagicAttackCollection_Wand.Default__BP_MagicAttackCollection_Wand_C:Curve_WandCharge_Identity",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -1946,131 +1386,11 @@
           "kind": "raw"
         },
         {
-          "name": "Fire Staff Coll Trigger On",
+          "name": "Water03 Free Combo 3",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Primary_Fire_04.DA_Spell_Primary_Fire_04:SpellModule_Collision_0 Triggers.bHasStateTrigger true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Fire Staff Coll Activated",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Primary_Fire_04.DA_Spell_Primary_Fire_04:SpellModule_Collision_0 Triggers.StateTrigger 1",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Fire Staff Coll Anchor Loc",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Primary_Fire_04.DA_Spell_Primary_Fire_04:SpellModule_Collision_0 bShouldCacheAndUseActivationLocation true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Fire Staff Coll No Tick",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Primary_Fire_04.DA_Spell_Primary_Fire_04:SpellModule_Collision_0 bCollideOnTick false",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water04 Free Combo 3",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.array_remove_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04 Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_CostSpecialCharge_Mod",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water04 Combo 3 Dmg 13",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_Damage_0 DamageAmount 13.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water04 Combo 3 Force 200",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_Damage_0 Force 200.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water03 Spec Duration 5s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_ExpireAfterDuration_0 Duration 5.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water03 Spec Dmg 8",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_Damage_0 DamageAmount 8.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water03 Spec Dmg Dur 4.8s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_Damage_0 Duration 4.8",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water03 Spec Dmg Int 1.5s",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_Damage_0 Interval 1.5",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water03 Spec Coll Anchor",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_Collision_0 bShouldCacheAndUseActivationLocation true",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
-          "name": "Water03 Spec Coll No Tick",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_Collision_0 bCollideOnTick false",
+          "value": "player.field.array_remove_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03 Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03:SpellModule_CostSpecialCharge_Mod",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -2503,11 +1823,81 @@
           "kind": "raw"
         },
         {
+          "name": "Restore Air_HOLD Exit 0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
           "name": "Restore Earth_HOLD Exit 0",
           "class": "",
           "reach_spec": "",
           "field": "",
           "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Fire_HOLD Exit 0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Water_HOLD Exit 0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD:SpellModule_InputHoldingTracker_0 InputHoldingLoopExitType 0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Remove Fire_HOLD Gate",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.array_remove_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Fire/DA_Spell_Secondary_Fire_HOLD.DA_Spell_Secondary_Fire_HOLD:SpellModule_Blueprint_Gate",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Remove Air_HOLD Gate",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.array_remove_wrapped asset:/Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD Modules.Modules Module /Game/Gameplay/Character/Player/Spells/Combat/Air/DA_Spell_Secondary_Air_HOLD.DA_Spell_Secondary_Air_HOLD:SpellModule_Blueprint_Gate",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Water04 Spawn Off",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.bHasStateTrigger false",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Water04 Spawn State0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.StateTrigger 0",
           "type": "",
           "ue_type": "",
           "kind": "raw"

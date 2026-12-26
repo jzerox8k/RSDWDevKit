@@ -1,6 +1,27 @@
 -- RSDWTools — UE4SS Lua mod entrypoint.
 
 do
+    local raw_print = print
+    if type(raw_print) == "function" then
+        print = function(...)
+            local n = select("#", ...)
+            if n == 0 then
+                return raw_print("\n")
+            end
+            local parts = {}
+            for i = 1, n do
+                parts[i] = tostring(select(i, ...))
+            end
+            local msg = table.concat(parts, "\t")
+            if msg:sub(-1) ~= "\n" then
+                msg = msg .. "\n"
+            end
+            return raw_print(msg)
+        end
+    end
+end
+
+do
     local raw_sort = table.sort
     table.sort = function(list, comparator)
         if type(list) ~= "table" then
