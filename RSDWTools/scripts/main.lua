@@ -24,6 +24,8 @@ local feature_hotkeys = require("feature_hotkeys")
 local bridge_shm = require("bridge_shm")
 local command_line_router = require("command_line_router")
 local feature_buildings = require("feature_buildings")
+local feature_vfx_scale = require("feature_vfx_scale")
+local mod_paths = require("mod_paths")
 
 local UEHelpers = nil
 do
@@ -165,6 +167,9 @@ local function start_shm_command_loop()
         return
     end
     feature_buildings.set_delivery_external_pump(true)
+    local agent_tick = 0
+    local agent_busy = false
+    local cached_ipc_dir = mod_paths.ipc_dir()
     LoopAsync(SHM_POLL_MS, function()
         local line = bridge_shm.poll_request()
         if line and line ~= "" then
@@ -199,6 +204,47 @@ local function start_shm_command_loop()
         end
         if not line then
             feature_buildings.delivery_pump(SHM_POLL_MS)
+            agent_tick = agent_tick + 1
+            if not agent_busy and agent_tick >= 10 then
+                agent_tick = 0
+                if not cached_ipc_dir then cached_ipc_dir = mod_paths.ipc_dir() end
+                if cached_ipc_dir then
+                    local cmd_path = cached_ipc_dir .. "\\agent_cmd.txt"
+                    local body = mod_paths.read_file(cmd_path)
+                    if body and body ~= "" then
+                        agent_busy = true
+                        pcall(function() mod_paths.remove_file(cmd_path) end)
+                        local cmds = {}
+                        for raw in body:gmatch("[^\r\n]+") do
+                            local trimmed = raw:match("^%s*(.-)%s*$")
+                            if trimmed ~= "" and trimmed:sub(1, 1) ~= "#" then
+                                cmds[#cmds + 1] = trimmed
+                            end
+                        end
+                        ExecuteInGameThread(function()
+                            local out = {}
+                            for _, cmd_line in ipairs(cmds) do
+                                print("[RSDWTools] agent_cmd recv: " .. cmd_line)
+                                local ok, ok_cmd, result_or_err = pcall(function()
+                                    return command_line_router.handle_line(cmd_line)
+                                end)
+                                if not ok then
+                                    out[#out + 1] = "err\t" .. cmd_line .. "\tlua: " .. tostring(ok_cmd)
+                                elseif ok_cmd then
+                                    out[#out + 1] = "ok\t" .. cmd_line .. "\t" .. tostring(result_or_err or "ok")
+                                else
+                                    out[#out + 1] = "err\t" .. cmd_line .. "\t" .. tostring(result_or_err)
+                                end
+                            end
+                            local ack_path = cached_ipc_dir .. "\\agent_ack.txt"
+                            pcall(function()
+                                mod_paths.write_atomic(ack_path, table.concat(out, "\n") .. "\n")
+                            end)
+                            agent_busy = false
+                        end)
+                    end
+                end
+            end
         end
         return false
     end)
@@ -241,6 +287,15 @@ if RegisterConsoleCommandHandler then
 end
 
 start_shm_command_loop()
+
+if ExecuteInGameThread then
+    ExecuteInGameThread(function()
+        local ok_r, err_r = pcall(feature_vfx_scale.restore_if_enabled)
+        if not ok_r then
+            print("[RSDWTools] vfx_charge_scale restore err: " .. tostring(err_r))
+        end
+    end)
+end
 
 if RegisterHook then
     local ok, pre_id, post_id = pcall(function()

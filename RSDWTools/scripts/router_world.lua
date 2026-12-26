@@ -9,6 +9,7 @@ local feature_dungeon_proc = lazy_feature("feature_dungeon_proc")
 local feature_field = lazy_feature("feature_field")
 local feature_foliage = lazy_feature("feature_foliage")
 local feature_foreach = lazy_feature("feature_foreach")
+local feature_vfx_scale = lazy_feature("feature_vfx_scale")
 local feature_introspect = lazy_feature("feature_introspect")
 local feature_inventory = lazy_feature("feature_inventory")
 local feature_net = lazy_feature("feature_net")
@@ -723,6 +724,13 @@ function M.try_handle(line)
         --   world.foreach <ClassName> set <Field> <Value>
         --   world.foreach <ClassName> call <Method> [args...]   ($it = current instance)
         --   world.foreach <ClassName> clear <Field>
+        if line == "world.findall.list" or line:sub(1, 19) == "world.findall.list " then
+            local val = arg_after("world.findall.list")
+            if val == "" then return true, false, "usage: world.findall.list <ClassName> [filter]" end
+            local ok, detail = feature_foreach.findall_list(val)
+            if ok then return true, true, "ok world.findall.list " .. tostring(detail) end
+            return true, false, "world.findall.list failed: " .. tostring(detail)
+        end
         if line:sub(1, 13) == "world.findall" then
             local val = arg_after("world.findall")
             if val == "" then return true, false, "usage: world.findall <ClassName>" end
@@ -873,7 +881,7 @@ function M.try_handle(line)
 
         if line:sub(1, 13) == "world.foreach" then
             local val = arg_after("world.foreach")
-            if val == "" then return true, false, "usage: world.foreach <ClassName> <set|call|clear> <args...>" end
+            if val == "" then return true, false, "usage: world.foreach <ClassName> <set|set_asset|list|call|clear> <args...>" end
             local ok, detail = feature_foreach.foreach(val)
             if ok then return true, true, "ok world.foreach " .. tostring(detail) end
             return true, false, "world.foreach failed: " .. tostring(detail)
@@ -1449,6 +1457,12 @@ function M.try_handle(line)
             local ok, detail = feature_world.set_region_priority(val)
             if ok then return true, true, "ok world.weather.region_priority " .. tostring(detail) end
             return true, false, "world.weather.region_priority failed: " .. tostring(detail)
+        end
+
+        if line == "world.vfx_charge_scale" or line:sub(1, 23) == "world.vfx_charge_scale " then
+            local ok, detail = feature_vfx_scale.set_enabled(arg_after("world.vfx_charge_scale"))
+            if ok then return true, true, "ok world.vfx_charge_scale " .. tostring(detail) end
+            return true, false, "world.vfx_charge_scale failed: " .. tostring(detail)
         end
 
         return true, false, "unknown world.* verb"

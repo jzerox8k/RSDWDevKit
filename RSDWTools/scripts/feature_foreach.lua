@@ -8,10 +8,14 @@
 --   world.findall <ClassName>
 --       Returns "<n> instances" -- diagnostic, also warms the FindAllOf
 --       cache so a follow-up foreach is faster.
---   world.foreach <ClassName> set <Field> <Value>
+--   world.foreach <ClassName> [where <F>=<V>[,...]] set <Field> <Value>
 --       Per-instance scalar/bool/string field write. Same coercion
 --       semantics as player.field.set.
---   world.foreach <ClassName> call <Method> [args...]
+--   world.foreach <ClassName> [where <F>=<V>[,...]] set_asset <Field> <AssetPath|null>
+--       Per-instance UObject* / UClass* field write (supports `null` to clear).
+--   world.foreach <ClassName> [where <F>=<V>[,...]] list [Field1,Field2...]
+--       Lists matching instances (and optional field values) for inspection.
+--   world.foreach <ClassName> [where <F>=<V>[,...]] call <Method> [args...]
 --       Per-instance method call. Args are coerced (bool / number /
 --       string). The instance itself is the implicit `self`. The
 --       literal token "$it" inside args is replaced by the iteration
@@ -136,6 +140,99 @@ local function format_summary(applied, skipped, errors, errs, extra)
     return body
 end
 
+-- Read a field value for `where` filtering and `list` inspection.
+-- Returns (val, is_null, path_str, short_str).
+local function read_field_summary(inst, field_path)
+    local parent, leaf = walk_member_path(inst, field_path)
+    if not parent then return nil, true, "null", "null" end
+    local ok, val = pcall(function() return parent[leaf] end)
+    if not ok or val == nil then return nil, true, "null", "null" end
+    if type(val) == "userdata" then
+        local ok_v, valid = pcall(function() return val:IsValid() end)
+        if ok_v and valid == false then
+            return nil, true, "null", "null"
+        end
+        if safety.classify(val) == "soft_ref" then
+            local ok_g, inner = safety.guard(function() return val:Get() end)
+            if ok_g and inner ~= nil then
+                val = inner
+                local ok_v2, valid2 = pcall(function() return val:IsValid() end)
+                if ok_v2 and valid2 == false then
+                    return nil, true, "null", "null"
+                end
+            else
+                return nil, true, "null", "null"
+            end
+        end
+        if safety.is_uobject(val) then
+            local ok_fn, full = pcall(function() return val:GetFullName() end)
+            if ok_fn and type(full) == "string" and full ~= "" then
+                local path = full:match("^%S+%s+(.+)$") or full
+                local short = path:match("([^%./:]+)$") or path
+                return val, false, path, short
+            end
+        end
+        local rv = safety.read_primitive(val)
+        local s = tostring(rv ~= nil and rv or val)
+        return val, false, s, s
+    end
+    local s = tostring(val)
+    return val, false, s, s
+end
+
+-- Parse comma-separated conditions like "FieldA=ValA,FieldB!=null".
+local function parse_where_clause(spec)
+    local conds = {}
+    for part in spec:gmatch("[^,]+") do
+        local lhs, rhs = part:match("^([^!=]+)!=(.*)$")
+        local neg = true
+        if not lhs then
+            lhs, rhs = part:match("^([^=]+)=(.*)$")
+            neg = false
+        end
+        if not lhs or trim(lhs) == "" or rhs == nil then
+            return nil, "invalid where condition '" .. tostring(part) .. "' (expected Field=Value or Field!=Value)"
+        end
+        conds[#conds + 1] = { field = trim(lhs), expected = trim(rhs), neg = neg }
+    end
+    if #conds == 0 then return nil, "empty where clause" end
+    return conds
+end
+
+local function matches_where(inst, conds)
+    if not conds or #conds == 0 then return true end
+    for _, c in ipairs(conds) do
+        local _, is_null, path_str, short_str = read_field_summary(inst, c.field)
+        local exp_l = c.expected:lower()
+        local want_null = (exp_l == "null" or exp_l == "nil" or exp_l == "none")
+        local matched
+        if want_null then
+            matched = is_null
+        elseif is_null then
+            matched = false
+        else
+            matched = (path_str:lower() == exp_l) or (short_str:lower() == exp_l)
+        end
+        if c.neg then matched = not matched end
+        if not matched then return false end
+    end
+    return true
+end
+
+local function filter_items(items, conds)
+    if not conds or #conds == 0 then return items, 0 end
+    local kept = {}
+    local filtered_out = 0
+    for _, inst in ipairs(items) do
+        if matches_where(inst, conds) then
+            kept[#kept + 1] = inst
+        else
+            filtered_out = filtered_out + 1
+        end
+    end
+    return kept, filtered_out
+end
+
 -- ---------- public verbs ------------------------------------------------
 
 -- world.findall <ClassName>
@@ -153,16 +250,73 @@ function M.findall(args_str)
         #items, class_name, warn and (" (" .. warn .. ")") or "")
 end
 
--- world.foreach <ClassName> set <Field> <Value>
-local function foreach_set(class_name, args_str)
-    local field, value = args_str:match("^(%S+)%s+(.+)$")
-    if not field then return false, "usage: world.foreach <Class> set <Field> <Value>" end
-
+-- world.findall.list <ClassName> [filter]
+-- Lists live instance full object paths matching optional case-insensitive
+-- substring filter. Logs every match to UE4SS.log and returns up to 25
+-- paths inline in the ack body so callers can feed exact subobject paths
+-- directly into world.asset.dump / asset:<path>.
+function M.findall_list(args_str)
+    local s = trim(args_str)
+    if s == "" then
+        return false, "usage: world.findall.list <ClassName> [filter]"
+    end
+    local class_name, filter = s:match("^(%S+)%s*(.*)$")
+    if not class_name or class_name == "" then
+        return false, "usage: world.findall.list <ClassName> [filter]"
+    end
+    if BLOCKED_CLASSES[class_name:lower()] then
+        return false, "refusing to enumerate '" .. class_name .. "' (universal supertype)"
+    end
     local items, warn = find_all(class_name)
     if not items then return false, warn end
-    if #items == 0 then return false, "no live instances of " .. class_name end
 
-    local applied, skipped, errors = 0, 0, 0
+    local filter_l = trim(filter):lower()
+    local matches = {}
+    for _, inst in ipairs(items) do
+        local ok_fn, full = pcall(function() return inst:GetFullName() end)
+        if ok_fn and type(full) == "string" and full ~= "" then
+            local path = full:match("^%S+%s+(.+)$") or full
+            if filter_l == "" or path:lower():find(filter_l, 1, true) then
+                matches[#matches + 1] = path
+            end
+        end
+    end
+    table.sort(matches)
+
+    if print then
+        print(string.format("[RSDWTools][world.findall.list] %s (filter='%s'): %d match(es) of %d",
+            class_name, filter_l, #matches, #items))
+        for i, p in ipairs(matches) do
+            print(string.format("  [%d] %s", i, p))
+        end
+    end
+
+    if #matches == 0 then
+        return true, string.format("0 matches of %d %s (filter='%s')%s",
+            #items, class_name, filter_l, warn and (" | " .. warn) or "")
+    end
+
+    local cap = 25
+    local shown = {}
+    for i = 1, math.min(#matches, cap) do
+        shown[i] = matches[i]
+    end
+    local more = (#matches > cap) and string.format(" ... (+%d more in UE4SS.log)", #matches - cap) or ""
+    return true, string.format("%d/%d matches: %s%s%s",
+        #matches, #items, table.concat(shown, " | "), more, warn and (" | " .. warn) or "")
+end
+
+-- world.foreach <ClassName> [where ...] set <Field> <Value>
+local function foreach_set(class_name, args_str, conds)
+    local field, value = args_str:match("^(%S+)%s+(.+)$")
+    if not field then return false, "usage: world.foreach <Class> [where ...] set <Field> <Value>" end
+
+    local raw_items, warn = find_all(class_name)
+    if not raw_items then return false, warn end
+    if #raw_items == 0 then return false, "no live instances of " .. class_name end
+    local items, filtered_out = filter_items(raw_items, conds)
+
+    local applied, skipped, errors = 0, filtered_out, 0
     local errs = {}
 
     -- Coerce ONCE so all iterations write the same Lua value.
@@ -194,19 +348,104 @@ local function foreach_set(class_name, args_str)
     return true, format_summary(applied, skipped, errors, errs, warn)
 end
 
--- world.foreach <ClassName> call <Method> [args...]
-local function foreach_call(class_name, args_str)
-    local field, tail = args_str:match("^(%S+)%s*(.*)$")
-    if not field then return false, "usage: world.foreach <Class> call <Method> [args...]" end
+-- world.foreach <ClassName> [where ...] set_asset <Field> <AssetPath|null>
+local function foreach_set_asset(class_name, args_str, conds)
+    local field, asset_path = args_str:match("^(%S+)%s+(%S+)$")
+    if not (field and asset_path) then
+        return false, "usage: world.foreach <Class> [where ...] set_asset <Field> <AssetPath|null>"
+    end
+    local asset, aerr = feature_field.resolve_asset(asset_path)
+    if not asset then return false, aerr end
 
-    local items, warn = find_all(class_name)
-    if not items then return false, warn end
-    if #items == 0 then return false, "no live instances of " .. class_name end
+    local raw_items, warn = find_all(class_name)
+    if not raw_items then return false, warn end
+    if #raw_items == 0 then return false, "no live instances of " .. class_name end
+    local items, filtered_out = filter_items(raw_items, conds)
+
+    local applied, skipped, errors = 0, filtered_out, 0
+    local errs = {}
+
+    for _, inst in ipairs(items) do
+        local parent, leaf = walk_member_path(inst, field)
+        if not parent then
+            skipped = skipped + 1
+        else
+            local ok, werr = pcall(function() parent[leaf] = asset end)
+            if ok then
+                applied = applied + 1
+            else
+                errors = errors + 1
+                if #errs < MAX_REPORTED_ERRORS then
+                    errs[#errs + 1] = tostring(werr)
+                end
+            end
+        end
+    end
+
+    return true, format_summary(applied, skipped, errors, errs, warn)
+end
+
+-- world.foreach <ClassName> [where ...] list [Field1,Field2...]
+local function foreach_list(class_name, args_str, conds)
+    local raw_items, warn = find_all(class_name)
+    if not raw_items then return false, warn end
+    if #raw_items == 0 then return false, "no live instances of " .. class_name end
+    local items = filter_items(raw_items, conds)
+
+    local fields = {}
+    local fspec = trim(args_str)
+    if fspec ~= "" then
+        for f in fspec:gmatch("[^,%s]+") do fields[#fields + 1] = f end
+    end
+
+    local lines = {}
+    for _, inst in ipairs(items) do
+        local ok_fn, full = pcall(function() return inst:GetFullName() end)
+        local path = (ok_fn and type(full) == "string") and (full:match("^%S+%s+(.+)$") or full) or tostring(inst)
+        local short = path:match("([^%./:]+)$") or path
+        if #fields == 0 then
+            lines[#lines + 1] = path
+        else
+            local vals = {}
+            for _, f in ipairs(fields) do
+                local _, _, _, s = read_field_summary(inst, f)
+                vals[#vals + 1] = f .. "=" .. s
+            end
+            lines[#lines + 1] = short .. "(" .. table.concat(vals, ", ") .. ")"
+        end
+    end
+    table.sort(lines)
+
+    if print then
+        print(string.format("[RSDWTools][world.foreach list] %s: %d/%d matches", class_name, #lines, #raw_items))
+        for i, l in ipairs(lines) do print(string.format("  [%d] %s", i, l)) end
+    end
+
+    if #lines == 0 then
+        return true, string.format("0/%d matches%s", #raw_items, warn and (" | " .. warn) or "")
+    end
+    local cap = 30
+    local shown = {}
+    for i = 1, math.min(#lines, cap) do shown[i] = lines[i] end
+    local more = (#lines > cap) and string.format(" ... (+%d more in UE4SS.log)", #lines - cap) or ""
+    return true, string.format("%d/%d matches: %s%s%s",
+        #lines, #raw_items, table.concat(shown, " | "), more, warn and (" | " .. warn) or "")
+end
+
+-- world.foreach <ClassName> [where ...] call <Method> [args...]
+local function foreach_call(class_name, args_str, conds)
+    local field, tail = args_str:match("^(%S+)%s*(.*)$")
+    if not field then return false, "usage: world.foreach <Class> [where ...] call <Method> [args...]" end
+
+    local raw_items, warn = find_all(class_name)
+    if not raw_items then return false, warn end
+    if #raw_items == 0 then return false, "no live instances of " .. class_name end
+    local items, filtered_out = filter_items(raw_items, conds)
 
     local raw_args = {}
     for tok in (tail or ""):gmatch("%S+") do raw_args[#raw_args + 1] = tok end
 
-    local applied, skipped, errors = 0, 0, 0
+    local applied, skipped, errors = 0, filtered_out, 0
     local errs = {}
 
     for _, inst in ipairs(items) do
@@ -244,16 +483,17 @@ local function foreach_call(class_name, args_str)
     return true, format_summary(applied, skipped, errors, errs, warn)
 end
 
--- world.foreach <ClassName> clear <Field>
-local function foreach_clear(class_name, args_str)
+-- world.foreach <ClassName> [where ...] clear <Field>
+local function foreach_clear(class_name, args_str, conds)
     local field = trim(args_str)
-    if field == "" then return false, "usage: world.foreach <Class> clear <Field>" end
+    if field == "" then return false, "usage: world.foreach <Class> [where ...] clear <Field>" end
 
-    local items, warn = find_all(class_name)
-    if not items then return false, warn end
-    if #items == 0 then return false, "no live instances of " .. class_name end
+    local raw_items, warn = find_all(class_name)
+    if not raw_items then return false, warn end
+    if #raw_items == 0 then return false, "no live instances of " .. class_name end
+    local items, filtered_out = filter_items(raw_items, conds)
 
-    local applied, skipped, errors = 0, 0, 0
+    local applied, skipped, errors = 0, filtered_out, 0
     local errs = {}
 
     for _, inst in ipairs(items) do
@@ -289,28 +529,49 @@ local function foreach_clear(class_name, args_str)
     return true, format_summary(applied, skipped, errors, errs, warn)
 end
 
--- world.foreach <ClassName> <verb> <args...>
+-- world.foreach <ClassName> [where <F>=<V>[,...]] <verb> <args...>
 function M.foreach(args_str)
     local s = trim(args_str)
     if s == "" then
-        return false, "usage: world.foreach <ClassName> <set|call|clear> <args...>"
+        return false, "usage: world.foreach <ClassName> [where <F>=<V>[,...]] <set|set_asset|list|call|clear> <args...>"
     end
-    local class_name, verb, rest = s:match("^(%S+)%s+(%S+)%s*(.*)$")
-    if not (class_name and verb) then
-        return false, "usage: world.foreach <ClassName> <set|call|clear> <args...>"
+    local class_name, tok2, rest = s:match("^(%S+)%s+(%S+)%s*(.*)$")
+    if not (class_name and tok2) then
+        return false, "usage: world.foreach <ClassName> [where <F>=<V>[,...]] <set|set_asset|list|call|clear> <args...>"
     end
     if BLOCKED_CLASSES[class_name:lower()] then
         return false, "refusing to iterate '" .. class_name .. "' (universal supertype)"
     end
-    verb = verb:lower()
-    if verb == "set" then
-        return foreach_set(class_name, rest)
-    elseif verb == "call" then
-        return foreach_call(class_name, rest)
-    elseif verb == "clear" then
-        return foreach_clear(class_name, rest)
+
+    local conds = nil
+    local verb = tok2:lower()
+    if verb == "where" then
+        local where_spec, next_verb, after = rest:match("^(%S+)%s+(%S+)%s*(.*)$")
+        if not (where_spec and next_verb) then
+            return false, "usage: world.foreach <ClassName> where <F>=<V>[,...] <set|set_asset|list|call|clear> <args...>"
+        end
+        local cerr
+        conds, cerr = parse_where_clause(where_spec)
+        if not conds then return false, cerr end
+        verb = next_verb:lower()
+        rest = after
     end
-    return false, "unknown foreach verb '" .. verb .. "' (expected: set | call | clear)"
+
+    if verb == "set" then
+        return foreach_set(class_name, rest, conds)
+    elseif verb == "set_asset" then
+        return foreach_set_asset(class_name, rest, conds)
+    elseif verb == "list" then
+        return foreach_list(class_name, rest, conds)
+    elseif verb == "call" then
+        return foreach_call(class_name, rest, conds)
+    elseif verb == "clear" then
+        return foreach_clear(class_name, rest, conds)
+    end
+    return false, "unknown foreach verb '" .. verb .. "' (expected: set | set_asset | list | call | clear)"
 end
 
+
+
 return M
+

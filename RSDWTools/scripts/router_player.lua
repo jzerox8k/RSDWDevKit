@@ -346,6 +346,46 @@ function M.try_handle(line)
         --   player.field.call        <root> <path> [args...]         (18)
         -- Each branch checks an exact-length prefix string, so prefix
         -- shadowing is handled per-branch (no longest-first requirement).
+        if line:sub(1, 34) == "player.field.array_remove_wrapped " then
+            local ok, detail = feature_field.array_remove_wrapped(line:sub(35))
+            if ok then return true, true, "ok player.field.array_remove_wrapped " .. tostring(detail) end
+            return true, false, "player.field.array_remove_wrapped failed: " .. tostring(detail)
+        end
+        if line:sub(1, 31) == "player.field.array_add_wrapped " then
+            local ok, detail = feature_field.array_add_wrapped(line:sub(32))
+            if ok then return true, true, "ok player.field.array_add_wrapped " .. tostring(detail) end
+            return true, false, "player.field.array_add_wrapped failed: " .. tostring(detail)
+        end
+        if line:sub(1, 23) == "player.field.curve_set " then
+            local ok, detail = feature_field.curve_set(line:sub(24))
+            if ok then return true, true, "ok player.field.curve_set " .. tostring(detail) end
+            return true, false, "player.field.curve_set failed: " .. tostring(detail)
+        end
+        if line:sub(1, 27) == "player.field.subobj_ensure " then
+            local ok, detail = feature_field.subobj_ensure(line:sub(28))
+            if ok then return true, true, "ok player.field.subobj_ensure " .. tostring(detail) end
+            return true, false, "player.field.subobj_ensure failed: " .. tostring(detail)
+        end
+        if line:sub(1, 27) == "player.field.map_set_asset " then
+            local ok, detail = feature_field.map_set_asset(line:sub(28))
+            if ok then return true, true, "ok player.field.map_set_asset " .. tostring(detail) end
+            return true, false, "player.field.map_set_asset failed: " .. tostring(detail)
+        end
+        if line:sub(1, 23) == "player.field.map_clear " then
+            local ok, detail = feature_field.map_clear(line:sub(24))
+            if ok then return true, true, "ok player.field.map_clear " .. tostring(detail) end
+            return true, false, "player.field.map_clear failed: " .. tostring(detail)
+        end
+        if line:sub(1, 22) == "player.field.map_copy " then
+            local ok, detail = feature_field.map_copy(line:sub(23))
+            if ok then return true, true, "ok player.field.map_copy " .. tostring(detail) end
+            return true, false, "player.field.map_copy failed: " .. tostring(detail)
+        end
+        if line:sub(1, 22) == "player.field.map_dump " then
+            local ok, detail = feature_field.map_dump(line:sub(23))
+            if ok then return true, true, "ok player.field.map_dump " .. tostring(detail) end
+            return true, false, "player.field.map_dump failed: " .. tostring(detail)
+        end
         if line:sub(1, 24) == "player.field.set_object " then
             local ok, detail = feature_field.set_object(line:sub(25))
             if ok then return true, true, "ok player.field.set_object " .. tostring(detail) end

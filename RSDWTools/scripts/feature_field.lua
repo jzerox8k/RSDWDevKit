@@ -7,6 +7,15 @@
 --   player.field.set_index   <reachSpec> <containerPath> <index> <value>
 --   player.field.set_key     <reachSpec> <containerPath> <key>   <value>
 --   player.field.set_object  <reachSpec> <fieldPath> <ClassShortName>
+--   player.field.set_asset   <reachSpec> <fieldPath> <assetPath|null>
+--   player.field.map_dump    <reachSpec> <mapPath>
+--   player.field.map_copy    <srcReach> <srcMap> <dstReach> <dstMap>
+--   player.field.map_set_asset <reachSpec> <mapPath> <keyAssetPath> <valAssetPath|null>
+--   player.field.map_clear   <reachSpec> <mapPath>
+--   player.field.subobj_ensure <reachSpec> <ClassPath> <SubObjName>
+--   player.field.array_add_wrapped <reachSpec> <arrayPath> <structField> <assetPath>
+--   player.field.array_remove_wrapped <reachSpec> <arrayPath> <structField> <assetPath>
+--   player.field.curve_set   <reachSpec> <curvePath> <t0:v0> [<t1:v1> ...]
 --   player.field.add         <reachSpec> <containerPath> <value>
 --   player.field.remove      <reachSpec> <containerPath> <indexOrValue>
 --   player.field.clear       <reachSpec> <containerPath>
@@ -433,6 +442,12 @@ end
 -- Returns (live_obj | nil, err)
 
 local function split_reach_spec(reach_spec)
+    -- asset:<objectPath> contains dots inside the UE package/object path
+    -- (e.g. asset:/Game/.../DA_Foo.DA_Foo:SubObj_0) ; treat the whole
+    -- reachSpec as the root key so field paths stay in the second arg.
+    if reach_spec:sub(1, 6) == "asset:" then
+        return reach_spec, nil
+    end
     local first_dot = reach_spec:find(".", 1, true)
     if first_dot then
         return reach_spec:sub(1, first_dot - 1), reach_spec:sub(first_dot + 1)
@@ -441,6 +456,29 @@ local function split_reach_spec(reach_spec)
 end
 
 local function resolve_root_key(root_key)
+    -- asset:<objectPath> -- resolve any loaded UObject / DataAsset /
+    -- instanced subobject by its full UE object path (StaticFindObject
+    -- first so :SubObject paths resolve without reloading, then LoadObject
+    -- / LoadAsset fallback for unloaded DataAssets).
+    if root_key:sub(1, 6) == "asset:" then
+        local path = root_key:sub(7)
+        if path == "" then return nil, "asset: missing object path" end
+        local obj
+        if StaticFindObject then
+            local ok, o = pcall(StaticFindObject, path)
+            if ok and is_valid(o) then obj = o end
+        end
+        if (not obj) and LoadObject then
+            local ok, o = pcall(LoadObject, path)
+            if ok and is_valid(o) then obj = o end
+        end
+        if (not obj) and LoadAsset then
+            local ok, o = pcall(LoadAsset, path)
+            if ok and is_valid(o) then obj = o end
+        end
+        if not obj then return nil, "asset not found: " .. path end
+        return obj
+    end
     if root_key:sub(1, 10) == "subsystem:" then
         local short = root_key:sub(11)
         if short == "" then return nil, "subsystem: missing class name" end
@@ -568,6 +606,43 @@ local function coerce_and_write(parent, leaf_step, raw_value)
         return false, "unknown leaf kind"
     end
 
+    -- Guard FNameProperty writes: UE4SS v4.0.0 push_nameproperty AVs when
+    -- passed a raw Lua string/number/bool instead of an FName userdata.
+    -- Also inspect the current Lua type so numeric/enum fields accept "0"/"1"
+    -- as numbers rather than booleans.
+    local cur_type = nil
+    if leaf_step.kind == "member" then
+        local ok_cur, cur = pcall(function() return parent[leaf_step.name] end)
+        if ok_cur and cur ~= nil then
+            cur_type = type(cur)
+            if cur_type == "userdata" then
+                local ok_ci, ci = pcall(function() return cur.GetComparisonIndex end)
+                if ok_ci and ci ~= nil then
+                    if FName == nil then
+                        return false, "FName constructor unavailable for FNameProperty write"
+                    end
+                    local s = tostring(raw_value)
+                    local ok_fn, fn_val = pcall(function() return FName(s) end)
+                    if not ok_fn or fn_val == nil then
+                        return false, "FName('" .. s .. "') failed: " .. tostring(fn_val)
+                    end
+                    local ok, err = do_assign(fn_val)
+                    if not ok then return false, "fname write failed: " .. tostring(err) end
+                    return true, "fname", s
+                end
+            end
+        end
+    end
+
+    if cur_type == "number" then
+        local n = parse_number(raw_value)
+        if n then
+            local ok, err = do_assign(n)
+            if not ok then return false, "number write failed: " .. tostring(err) end
+            return true, "number", n
+        end
+    end
+
     local b = parse_bool(raw_value)
     if b ~= nil then
         local ok, err = do_assign(b)
@@ -580,9 +655,10 @@ local function coerce_and_write(parent, leaf_step, raw_value)
         if not ok then return false, "number write failed: " .. tostring(err) end
         return true, "number", n
     end
-    local ok, err = do_assign(tostring(raw_value))
+    local s = tostring(raw_value)
+    local ok, err = do_assign(s)
     if not ok then return false, "string write failed: " .. tostring(err) end
-    return true, "string", tostring(raw_value)
+    return true, "string", s
 end
 
 local function leaf_describe(leaf_step)
@@ -679,6 +755,44 @@ function M.set_object(args_str)
     return true, string.format("%s.%s = <%s>", reach_spec, field_path, class_name)
 end
 
+-- Shared asset / UObject / UClass resolver used by set_asset, map_set_asset,
+-- and feature_foreach. Accepts `null` / `nil` / `none` / `clear` to produce an
+-- invalid UObject sentinel (nullptr) via CreateInvalidObject().
+-- Returns (obj, err, is_clear).
+function M.resolve_asset(asset_path)
+    if type(asset_path) ~= "string" or asset_path == "" then
+        return nil, "empty asset path", false
+    end
+    local lower_asset = asset_path:lower()
+    if lower_asset == "null" or lower_asset == "nil" or lower_asset == "none" or lower_asset == "clear" then
+        if type(CreateInvalidObject) ~= "function" then
+            return nil, "CreateInvalidObject unavailable in this UE4SS build", true
+        end
+        local ok, o = pcall(CreateInvalidObject)
+        if not ok or o == nil then
+            return nil, "CreateInvalidObject failed: " .. tostring(o), true
+        end
+        return o, nil, true
+    end
+    local asset
+    if StaticFindObject then
+        local ok, o = pcall(StaticFindObject, asset_path)
+        if ok and is_valid(o) then asset = o end
+    end
+    if (not asset) and LoadObject then
+        local ok, o = pcall(LoadObject, asset_path)
+        if ok and is_valid(o) then asset = o end
+    end
+    if (not asset) and LoadAsset then
+        local ok, o = pcall(LoadAsset, asset_path)
+        if ok and is_valid(o) then asset = o end
+    end
+    if not asset or not is_valid(asset) then
+        return nil, "asset lookup failed (StaticFindObject + LoadObject + LoadAsset all returned nil): " .. tostring(asset_path), false
+    end
+    return asset, nil, false
+end
+
 -- player.field.set_asset <reachSpec> <fieldPath> <assetPath>
 --
 -- LoadObject the asset at <assetPath> (e.g. /Game/.../SM_Foo.SM_Foo) and
@@ -701,28 +815,8 @@ function M.set_asset(args_str)
     if not (reach_spec and field_path and asset_path) then
         return false, "usage: player.field.set_asset <reachSpec> <fieldPath> <assetPath>"
     end
-    -- Resolve the asset. Three-stage : LoadObject (already-mounted
-    -- package, fastest), LoadAsset (UE4SS-specific async loader that
-    -- handles unmounted/streaming chunks ; required for assets in
-    -- districts the player isn't currently in), then StaticFindObject
-    -- as the no-load fallback. Without LoadAsset, anything outside the
-    -- player's current chunk gets reported as "asset lookup failed".
-    local asset
-    if LoadObject then
-        local ok, o = pcall(LoadObject, asset_path)
-        if ok and o then asset = o end
-    end
-    if (not asset) and LoadAsset then
-        local ok, o = pcall(LoadAsset, asset_path)
-        if ok and o then asset = o end
-    end
-    if (not asset) and StaticFindObject then
-        local ok, o = pcall(StaticFindObject, asset_path)
-        if ok and o then asset = o end
-    end
-    if not asset or not is_valid(asset) then
-        return false, "asset lookup failed (LoadObject + LoadAsset + StaticFindObject all returned nil): " .. tostring(asset_path)
-    end
+    local asset, aerr = M.resolve_asset(asset_path)
+    if not asset then return false, aerr end
     local target, rerr = M.resolve_root(reach_spec)
     if not target then return false, rerr end
     local steps, perr = parse_path(field_path)
@@ -757,6 +851,520 @@ function M.set_asset(args_str)
     end)
     if not ok then return false, "asset write failed: " .. tostring(werr) end
     return true, string.format("%s.%s = <asset %s>", reach_spec, field_path, asset_path)
+end
+
+-- ---------- TMap helpers & verbs ------------------------------------------
+
+local function unwrap_map_elem(elem)
+    if type(elem) == "userdata" then
+        local ok_g, inner = pcall(function() return elem:get() end)
+        if ok_g and inner ~= nil then return inner end
+    end
+    return elem
+end
+
+local function describe_uobj(val)
+    if val == nil then return "nil" end
+    if type(val) == "userdata" then
+        if is_valid(val) then
+            local ok_fn, full = pcall(function() return val:GetFullName() end)
+            if ok_fn and type(full) == "string" and full ~= "" then
+                return full:match("^%S+%s+(.+)$") or full
+            end
+        else
+            return "null"
+        end
+    end
+    return tostring(val)
+end
+
+local function same_uobj(a, b)
+    if a == b then return true end
+    if type(a) == "userdata" and type(b) == "userdata" and is_valid(a) and is_valid(b) then
+        local ok1, addr1 = pcall(function() return a:GetAddress() end)
+        local ok2, addr2 = pcall(function() return b:GetAddress() end)
+        if ok1 and ok2 and addr1 ~= nil and addr1 == addr2 then
+            return true
+        end
+        local ok3, fn1 = pcall(function() return a:GetFullName() end)
+        local ok4, fn2 = pcall(function() return b:GetFullName() end)
+        if ok3 and ok4 and fn1 ~= nil and fn1 == fn2 then
+            return true
+        end
+    end
+    return false
+end
+
+local function resolve_map_target(reach_spec, field_path)
+    local target, rerr = M.resolve_root(reach_spec)
+    if not target then return nil, nil, nil, rerr end
+    local steps, perr = parse_path(field_path)
+    if not steps then return nil, nil, nil, "field path parse: " .. perr end
+    local parent, leaf, walk_err = walk_to_parent(target, steps)
+    if not parent then return nil, nil, nil, walk_err end
+    if leaf.kind ~= "member" then
+        return nil, nil, nil, "map field must be a member property"
+    end
+    local ok_m, map_obj = pcall(function() return parent[leaf.name] end)
+    if not ok_m or map_obj == nil then
+        return nil, nil, nil, "failed to read map property '" .. leaf.name .. "'"
+    end
+    return parent, leaf.name, map_obj, nil
+end
+
+local function read_map_entries(map_obj)
+    local entries = {}
+    local ok, err = pcall(function()
+        map_obj:ForEach(function(k, v)
+            entries[#entries + 1] = {
+                k = unwrap_map_elem(k),
+                v = unwrap_map_elem(v),
+            }
+        end)
+    end)
+    if not ok then
+        return nil, "TMap:ForEach failed: " .. tostring(err)
+    end
+    return entries, nil
+end
+
+local function write_map_entries(parent, leaf_name, entries)
+    local tbl = {}
+    for _, e in ipairs(entries) do
+        tbl[e.k] = e.v
+    end
+    local ok_tbl, err_tbl = pcall(function() parent[leaf_name] = tbl end)
+    if ok_tbl then
+        local ok_r, fresh = pcall(function() return parent[leaf_name] end)
+        if ok_r and fresh ~= nil then
+            local check = read_map_entries(fresh)
+            if check and #check == #entries then
+                return true, "table_assign", #check
+            end
+        end
+    end
+    -- Fallback: mutate TMap in place via Empty + Add.
+    local ok_m, map_obj = pcall(function() return parent[leaf_name] end)
+    if not ok_m or map_obj == nil then
+        return false, "table_assign failed (" .. tostring(err_tbl) .. ") and re-read failed"
+    end
+    local ok_e, err_e = pcall(function() map_obj:Empty() end)
+    if not ok_e then
+        return false, "table_assign failed (" .. tostring(err_tbl) .. ") and Empty failed (" .. tostring(err_e) .. ")"
+    end
+    for _, e in ipairs(entries) do
+        local ok_a, err_a = pcall(function() map_obj:Add(e.k, e.v) end)
+        if not ok_a then
+            return false, "TMap:Add failed: " .. tostring(err_a)
+        end
+    end
+    local check = read_map_entries(map_obj)
+    if check and #check == #entries then
+        return true, "empty_and_add", #check
+    end
+    return false, string.format("post-write count mismatch (expected=%d actual=%s; table_err=%s)",
+        #entries, tostring(check and #check or "nil"), tostring(err_tbl))
+end
+
+-- player.field.map_dump <reachSpec> <mapPath>
+function M.map_dump(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.map_dump <reachSpec> <mapPath>"
+    end
+    local reach_spec, field_path = args_str:match("^(%S+)%s+(%S+)$")
+    if not (reach_spec and field_path) then
+        return false, "usage: player.field.map_dump <reachSpec> <mapPath>"
+    end
+    local _, _, map_obj, merr = resolve_map_target(reach_spec, field_path)
+    if not map_obj then return false, merr end
+    local entries, rerr = read_map_entries(map_obj)
+    if not entries then return false, rerr end
+    local lines = {}
+    for _, e in ipairs(entries) do
+        lines[#lines + 1] = describe_uobj(e.k) .. " => " .. describe_uobj(e.v)
+    end
+    table.sort(lines)
+    if print then
+        print(string.format("[RSDWTools][map_dump] %s.%s (%d entries)", reach_spec, field_path, #lines))
+        for i, l in ipairs(lines) do print(string.format("  [%d] %s", i, l)) end
+    end
+    if #lines == 0 then
+        return true, "0 entries"
+    end
+    return true, string.format("%d entries: %s", #lines, table.concat(lines, " | "))
+end
+
+-- player.field.map_clear <reachSpec> <mapPath>
+function M.map_clear(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.map_clear <reachSpec> <mapPath>"
+    end
+    local reach_spec, field_path = args_str:match("^(%S+)%s+(%S+)$")
+    if not (reach_spec and field_path) then
+        return false, "usage: player.field.map_clear <reachSpec> <mapPath>"
+    end
+    local parent, leaf_name, map_obj, merr = resolve_map_target(reach_spec, field_path)
+    if not map_obj then return false, merr end
+    -- Try Empty() first, then table assign {}.
+    local ok_e = pcall(function() map_obj:Empty() end)
+    if ok_e then
+        local check = read_map_entries(map_obj)
+        if check and #check == 0 then
+            return true, string.format("%s.%s cleared (0 entries via Empty)", reach_spec, field_path)
+        end
+    end
+    local ok_w, how = write_map_entries(parent, leaf_name, {})
+    if not ok_w then return false, "map_clear failed: " .. tostring(how) end
+    return true, string.format("%s.%s cleared (0 entries via %s)", reach_spec, field_path, how)
+end
+
+-- player.field.map_copy <srcReach> <srcMap> <dstReach> <dstMap>
+function M.map_copy(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.map_copy <srcReach> <srcMap> <dstReach> <dstMap>"
+    end
+    local src_reach, src_field, dst_reach, dst_field = args_str:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)$")
+    if not (src_reach and src_field and dst_reach and dst_field) then
+        return false, "usage: player.field.map_copy <srcReach> <srcMap> <dstReach> <dstMap>"
+    end
+    local _, _, src_map, serr = resolve_map_target(src_reach, src_field)
+    if not src_map then return false, "source: " .. tostring(serr) end
+    local dst_parent, dst_leaf, dst_map, derr = resolve_map_target(dst_reach, dst_field)
+    if not dst_map then return false, "dest: " .. tostring(derr) end
+    local entries, rerr = read_map_entries(src_map)
+    if not entries then return false, "source read: " .. tostring(rerr) end
+
+    -- Try direct TMap-to-TMap property assignment first.
+    local ok_direct = pcall(function() dst_parent[dst_leaf] = src_map end)
+    if ok_direct then
+        local ok_r, fresh = pcall(function() return dst_parent[dst_leaf] end)
+        if ok_r and fresh ~= nil then
+            local check = read_map_entries(fresh)
+            if check and #check == #entries then
+                return true, string.format("copied %d entries (%s.%s -> %s.%s via direct)",
+                    #check, src_reach, src_field, dst_reach, dst_field)
+            end
+        end
+    end
+
+    local ok_w, how, count = write_map_entries(dst_parent, dst_leaf, entries)
+    if not ok_w then return false, "map_copy failed: " .. tostring(how) end
+    return true, string.format("copied %d entries (%s.%s -> %s.%s via %s)",
+        count, src_reach, src_field, dst_reach, dst_field, how)
+end
+
+-- player.field.map_set_asset <reachSpec> <mapPath> <keyAssetPath> <valAssetPath|null>
+function M.map_set_asset(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.map_set_asset <reachSpec> <mapPath> <keyAssetPath> <valAssetPath|null>"
+    end
+    local reach_spec, field_path, key_path, val_path = args_str:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)$")
+    if not (reach_spec and field_path and key_path and val_path) then
+        return false, "usage: player.field.map_set_asset <reachSpec> <mapPath> <keyAssetPath> <valAssetPath|null>"
+    end
+    local key_obj, kerr, key_is_clear = M.resolve_asset(key_path)
+    if not key_obj or key_is_clear then
+        return false, "key asset invalid: " .. tostring(kerr or key_path)
+    end
+    local val_obj, verr, val_is_clear = M.resolve_asset(val_path)
+    if not val_obj then return false, "value asset invalid: " .. tostring(verr) end
+
+    local parent, leaf_name, map_obj, merr = resolve_map_target(reach_spec, field_path)
+    if not map_obj then return false, merr end
+    local existing, rerr = read_map_entries(map_obj)
+    if not existing then return false, rerr end
+
+    local next_entries = {}
+    for _, e in ipairs(existing) do
+        if not same_uobj(e.k, key_obj) then
+            next_entries[#next_entries + 1] = e
+        end
+    end
+    if not val_is_clear then
+        next_entries[#next_entries + 1] = { k = key_obj, v = val_obj }
+    end
+
+    local ok_w, how, count = write_map_entries(parent, leaf_name, next_entries)
+    if not ok_w then return false, "map_set_asset failed: " .. tostring(how) end
+    if val_is_clear then
+        return true, string.format("%s.%s removed %s (count=%d via %s)",
+            reach_spec, field_path, describe_uobj(key_obj), count, how)
+    end
+    return true, string.format("%s.%s[%s] = %s (count=%d via %s)",
+        reach_spec, field_path, describe_uobj(key_obj), describe_uobj(val_obj), count, how)
+end
+
+-- ---------- subobject & wrapped-struct TArray verbs -----------------------
+
+-- player.field.subobj_ensure <reachSpec> <ClassPath> <SubObjName>
+-- Finds an existing subobject `<outerPath>:<SubObjName>` or constructs one
+-- via StaticConstructObject(Class, Outer, FName(SubObjName)). Owned by the
+-- outer asset so it stays rooted and addressable as `asset:<outerPath>:<SubObjName>`.
+function M.subobj_ensure(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.subobj_ensure <reachSpec> <ClassPath> <SubObjName>"
+    end
+    local reach_spec, class_path, sub_name = args_str:match("^(%S+)%s+(%S+)%s+(%S+)$")
+    if not (reach_spec and class_path and sub_name) then
+        return false, "usage: player.field.subobj_ensure <reachSpec> <ClassPath> <SubObjName>"
+    end
+    local outer, rerr = M.resolve_root(reach_spec)
+    if not outer then return false, "outer: " .. tostring(rerr) end
+    local outer_path = describe_uobj(outer)
+    local full_sub = outer_path .. ":" .. sub_name
+
+    if StaticFindObject then
+        local ok_f, existing = pcall(StaticFindObject, full_sub)
+        if ok_f and is_valid(existing) then
+            return true, "existing " .. describe_uobj(existing)
+        end
+    end
+
+    local cls, cerr, is_clear = M.resolve_asset(class_path)
+    if not cls or is_clear then
+        return false, "class lookup failed: " .. tostring(cerr or class_path)
+    end
+    if type(StaticConstructObject) ~= "function" then
+        return false, "StaticConstructObject unavailable in this UE4SS build"
+    end
+    local fname_arg = sub_name
+    if FName ~= nil then
+        local ok_fn, fn_val = pcall(function() return FName(sub_name) end)
+        if ok_fn and fn_val ~= nil then
+            fname_arg = fn_val
+        end
+    end
+    local ok_c, created = pcall(StaticConstructObject, cls, outer, fname_arg)
+    if not ok_c or not is_valid(created) then
+        return false, "StaticConstructObject failed: " .. tostring(created)
+    end
+    return true, "created " .. describe_uobj(created)
+end
+
+local function read_array_len(arr)
+    local ok_n, n = pcall(function() return arr:GetArrayNum() end)
+    if ok_n and type(n) == "number" then return n end
+    local ok_n2, n2 = pcall(function() return arr:Num() end)
+    if ok_n2 and type(n2) == "number" then return n2 end
+    local ok_l, l = pcall(function() return #arr end)
+    if ok_l and type(l) == "number" then return l end
+    return 0
+end
+
+local function read_wrapped_array_items(arr, struct_field)
+    local out = {}
+    local n = read_array_len(arr)
+    for i = 1, n do
+        local ok_e, elem = pcall(function() return arr[i] end)
+        if ok_e and elem ~= nil then
+            elem = unwrap_map_elem(elem)
+            local ok_f, fv = pcall(function() return elem[struct_field] end)
+            if ok_f then
+                out[#out + 1] = unwrap_map_elem(fv)
+            else
+                return nil, "failed reading field '" .. struct_field .. "' at index " .. i .. ": " .. tostring(fv)
+            end
+        end
+    end
+    return out, nil
+end
+
+-- player.field.array_add_wrapped <reachSpec> <arrayPath> <structField> <assetPath>
+-- Idempotently appends `{ [structField] = <asset> }` to a TArray<UScriptStruct>
+-- (e.g. ModularAbilityData.Modules.Modules with structField = Module).
+function M.array_add_wrapped(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.array_add_wrapped <reachSpec> <arrayPath> <structField> <assetPath>"
+    end
+    local reach_spec, array_path, struct_field, asset_path = args_str:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)$")
+    if not (reach_spec and array_path and struct_field and asset_path) then
+        return false, "usage: player.field.array_add_wrapped <reachSpec> <arrayPath> <structField> <assetPath>"
+    end
+    local asset, aerr, is_clear = M.resolve_asset(asset_path)
+    if not asset or is_clear then
+        return false, "asset lookup failed: " .. tostring(aerr or asset_path)
+    end
+    local target, rerr = M.resolve_root(reach_spec)
+    if not target then return false, rerr end
+    local steps, perr = parse_path(array_path)
+    if not steps then return false, "array path parse: " .. perr end
+    local parent, leaf, walk_err = walk_to_parent(target, steps)
+    if not parent then return false, walk_err end
+    if leaf.kind ~= "member" then
+        return false, "array leaf must be a member property"
+    end
+    local ok_a, arr = pcall(function() return parent[leaf.name] end)
+    if not ok_a or arr == nil then
+        return false, "failed to read array '" .. leaf.name .. "'"
+    end
+
+    local items, ierr = read_wrapped_array_items(arr, struct_field)
+    if not items then return false, ierr end
+    for _, v in ipairs(items) do
+        if same_uobj(v, asset) then
+            return true, string.format("already present (count=%d)", #items)
+        end
+    end
+
+    local orig_n = #items
+    local entry_tbl = { [struct_field] = asset }
+
+    -- Strategy A: indexed append (auto-grows TArray in UE4SS)
+    local ok_idx, err_idx = pcall(function() arr[orig_n + 1] = entry_tbl end)
+    if ok_idx then
+        local fresh = parent[leaf.name]
+        local after = read_wrapped_array_items(fresh, struct_field)
+        if after and #after == orig_n + 1 and same_uobj(after[#after], asset) then
+            return true, string.format("appended %s (count=%d via index_append)", describe_uobj(asset), #after)
+        end
+    end
+
+    -- Strategy B: full table reassignment on parent[leaf.name]
+    local full_list = {}
+    for i, v in ipairs(items) do
+        full_list[i] = { [struct_field] = v }
+    end
+    full_list[#full_list + 1] = entry_tbl
+    local ok_tbl, err_tbl = pcall(function() parent[leaf.name] = full_list end)
+    if ok_tbl then
+        local fresh = parent[leaf.name]
+        local after = read_wrapped_array_items(fresh, struct_field)
+        if after and #after == orig_n + 1 and same_uobj(after[#after], asset) then
+            return true, string.format("appended %s (count=%d via table_assign)", describe_uobj(asset), #after)
+        end
+    end
+
+    return false, string.format("array_add_wrapped failed (index_err=%s; table_err=%s)",
+        tostring(err_idx), tostring(err_tbl))
+end
+
+-- player.field.array_remove_wrapped <reachSpec> <arrayPath> <structField> <assetPath>
+-- Idempotently removes any entry from a TArray<UScriptStruct> whose
+-- `structField` matches `<assetPath>`. Safe to call when asset doesn't exist.
+function M.array_remove_wrapped(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.array_remove_wrapped <reachSpec> <arrayPath> <structField> <assetPath>"
+    end
+    local reach_spec, array_path, struct_field, asset_path = args_str:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)$")
+    if not (reach_spec and array_path and struct_field and asset_path) then
+        return false, "usage: player.field.array_remove_wrapped <reachSpec> <arrayPath> <structField> <assetPath>"
+    end
+    local asset = nil
+    if StaticFindObject then
+        local ok_f, o = pcall(StaticFindObject, asset_path)
+        if ok_f and is_valid(o) then asset = o end
+    end
+    if not asset then
+        return true, "asset not loaded (nothing to remove)"
+    end
+    local target, rerr = M.resolve_root(reach_spec)
+    if not target then return false, rerr end
+    local steps, perr = parse_path(array_path)
+    if not steps then return false, "array path parse: " .. perr end
+    local parent, leaf, walk_err = walk_to_parent(target, steps)
+    if not parent then return false, walk_err end
+    if leaf.kind ~= "member" then
+        return false, "array leaf must be a member property"
+    end
+    local ok_a, arr = pcall(function() return parent[leaf.name] end)
+    if not ok_a or arr == nil then
+        return false, "failed to read array '" .. leaf.name .. "'"
+    end
+
+    local items, ierr = read_wrapped_array_items(arr, struct_field)
+    if not items then return false, ierr end
+    local kept = {}
+    local removed = 0
+    for _, v in ipairs(items) do
+        if same_uobj(v, asset) then
+            removed = removed + 1
+        else
+            kept[#kept + 1] = { [struct_field] = v }
+        end
+    end
+    if removed == 0 then
+        return true, string.format("not present (count=%d)", #items)
+    end
+
+    local ok_tbl, err_tbl = pcall(function() parent[leaf.name] = kept end)
+    if ok_tbl then
+        local fresh = parent[leaf.name]
+        local after = read_wrapped_array_items(fresh, struct_field)
+        if after and #after == #kept then
+            return true, string.format("removed %d (count=%d via table_assign)", removed, #after)
+        end
+    end
+
+    return false, "array_remove_wrapped failed: " .. tostring(err_tbl)
+end
+
+-- player.field.curve_set <reachSpec> <curvePath> <t0:v0> [<t1:v1> ...]
+-- Replaces the Keys array on an FRichCurve (e.g. UCurveFloat.FloatCurve or
+-- FRuntimeFloatCurve.EditorCurveData) with linear keys (RCIM_Linear = 0) and
+-- constant infinity extrapolation (RCCE_Constant = 4).
+function M.curve_set(args_str)
+    if not args_str or args_str == "" then
+        return false, "usage: player.field.curve_set <reachSpec> <curvePath> <t0:v0> [<t1:v1> ...]"
+    end
+    local reach_spec, curve_path, rest = args_str:match("^(%S+)%s+(%S+)%s+(.+)$")
+    if not (reach_spec and curve_path and rest) then
+        return false, "usage: player.field.curve_set <reachSpec> <curvePath> <t0:v0> [<t1:v1> ...]"
+    end
+    local pts = {}
+    for tok in rest:gmatch("%S+") do
+        local ts, vs = tok:match("^([^:]+):([^:]+)$")
+        local t = tonumber(ts)
+        local v = tonumber(vs)
+        if not (t and v) then
+            return false, "invalid key token (expected time:value): " .. tostring(tok)
+        end
+        pts[#pts + 1] = { t = t, v = v }
+    end
+    if #pts == 0 then
+        return false, "at least one time:value key required"
+    end
+    table.sort(pts, function(a, b) return a.t < b.t end)
+
+    local target, rerr = M.resolve_root(reach_spec)
+    if not target then return false, rerr end
+    local steps, perr = parse_path(curve_path)
+    if not steps then return false, "curve path parse: " .. perr end
+    local curve, walk_err = walk_full(target, steps)
+    if not curve then return false, walk_err end
+
+    local keys = {}
+    for i, pt in ipairs(pts) do
+        keys[i] = {
+            InterpMode = 0,         -- RCIM_Linear
+            TangentMode = 0,        -- RCTM_Auto
+            TangentWeightMode = 0,  -- RCTWM_WeightedNone
+            Time = pt.t,
+            Value = pt.v,
+            ArriveTangent = 0.0,
+            ArriveTangentWeight = 0.0,
+            LeaveTangent = 0.0,
+            LeaveTangentWeight = 0.0,
+        }
+    end
+
+    pcall(function() curve.PreInfinityExtrap = 4 end)   -- RCCE_Constant
+    pcall(function() curve.PostInfinityExtrap = 4 end)  -- RCCE_Constant
+    local ok_w, werr = pcall(function() curve.Keys = keys end)
+    if not ok_w then
+        return false, "curve.Keys assignment failed: " .. tostring(werr)
+    end
+
+    local count = 0
+    local ok_c, fresh = pcall(function() return curve.Keys end)
+    if ok_c and fresh ~= nil then
+        local ok_n, n = pcall(function() return fresh:GetArrayNum() end)
+        if ok_n and type(n) == "number" then count = n
+        else
+            local ok_n2, n2 = pcall(function() return #fresh end)
+            if ok_n2 and type(n2) == "number" then count = n2 end
+        end
+    end
+    return true, string.format("%s.%s set %d linear keys (verified=%d)", reach_spec, curve_path, #pts, count)
 end
 
 -- player.field.add <reachSpec> <containerPath> <value>
