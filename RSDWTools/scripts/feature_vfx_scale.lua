@@ -198,8 +198,88 @@ local function install_hooks()
             end
         )
         if ok3b then registered[#registered + 1] = "Water03AOE" end
-        -- 4. Staff full-charge gate temporarily removed while capturing a clean
-        -- vanilla event timeline.
+        -- 4. Earth Staff full-charge gate via BP_SMBG_EarthTremorAOE_C (zero polling,
+        -- zero LoopAsync, zero NotifyOnNewObject, zero FindAllOf):
+        --   - Init caches the InputHoldingTrackerRuntime directly from parent_aa.AbilityInstance.Graph
+        --   - Tick checks a single float (HoldingTime >= 2.9) and flips exit 2 -> 0 once
+        --   - Trigger logs the exact discharge moment
+        local _earth_gate = nil
+        local function find_holding_rt_on_actor(aa)
+            if not is_valid(aa) then return nil, nil end
+            local ok_i, inst = pcall(function() return aa.AbilityInstance end)
+            if not (ok_i and is_valid(inst)) then return nil, nil end
+            local function scan_arr(arr)
+                if not arr then return nil, nil end
+                local n = 0
+                local ok_n, cnt = pcall(function() return arr:GetArrayNum() end)
+                if ok_n and type(cnt) == "number" then n = cnt
+                else
+                    local ok_n2, cnt2 = pcall(function() return #arr end)
+                    if ok_n2 and type(cnt2) == "number" then n = cnt2 end
+                end
+                for i = 1, n do
+                    local ok_e, m = pcall(function() return unwrap(arr[i]) end)
+                    if ok_e and is_valid(m) then
+                        local ok_c, cls = pcall(function() return m:GetClass() end)
+                        if ok_c and is_valid(cls) then
+                            local cn = get_full_name(cls) or ""
+                            if cn:find("InputHoldingTrackerRuntime", 1, true) then
+                                local ok_sd, sd = pcall(function() return m.StaticData end)
+                                if ok_sd and is_valid(sd) then
+                                    return m, sd
+                                end
+                            end
+                        end
+                    end
+                end
+                return nil, nil
+            end
+            local ok_g, g = pcall(function() return inst.Graph end)
+            if not (ok_g and g) then return nil, nil end
+            local rt, sd = scan_arr(g.NonReplicatedRuntimeModules)
+            if rt then return rt, sd end
+            return scan_arr(g.ReplicatedRuntimeModules)
+        end
+
+        local tremor_base = "/Game/Gameplay/Character/Player/Spells/Combat/Earth/BP_SMBG_EarthTremorAOE.BP_SMBG_EarthTremorAOE_C"
+        local _earth_gen = 0
+        local ok4a = pcall(RegisterHook, tremor_base .. ":Init", function(_self_p, _inst_p, parent_aa_p)
+            if not _enabled then return end
+            local aa = unwrap(parent_aa_p)
+            local rt, sd = find_holding_rt_on_actor(aa)
+            if not (rt and sd) then
+                print("[RSDWTools] EarthGate:Init could not find rt+sd on graph\n")
+                return
+            end
+            pcall(function() sd.InputHoldingLoopExitType = 2 end)
+            _earth_gen = _earth_gen + 1
+            local my_gen = _earth_gen
+            print(string.format("[RSDWTools] EarthGate:Init gen=%d exit=2\n", my_gen))
+
+            -- NS_Earth_Magic_Cast_Secondary starts at 0.447s (0.470s before StartCharging_C @ 0.917s),
+            -- so its 3.0s flash fires around ht ~= 2.53s (~3.35s after Init @ 1.05x).
+            if ExecuteWithDelay and ExecuteInGameThread then
+                ExecuteWithDelay(3350, function()
+                    ExecuteInGameThread(function()
+                        if not _enabled or my_gen ~= _earth_gen then return end
+                        if not (is_valid(rt) and is_valid(sd)) then return end
+                        local ok_rel, rel = pcall(function() return rt.bHasReleasedInput end)
+                        local ok_ht, ht = pcall(function() return rt.HoldingTime end)
+                        if (not ok_rel or not rel) and ok_ht and type(ht) == "number" and ht >= 2.40 then
+                            pcall(function() sd.InputHoldingLoopExitType = 0 end)
+                            print(string.format("[RSDWTools] EarthGate:Unlock gen=%d ht=%.2f -> exit=0\n", my_gen, ht))
+                        else
+                            print(string.format("[RSDWTools] EarthGate:Skip gen=%d rel=%s ht=%s\n", my_gen, tostring(rel), tostring(ht)))
+                        end
+                    end)
+                end)
+            end
+        end)
+        local ok4c = pcall(RegisterHook, tremor_base .. ":Trigger", function()
+            if not _enabled then return end
+            print("[RSDWTools] EarthGate:Trigger\n")
+        end)
+        if ok4a then registered[#registered + 1] = "EarthGate" .. (ok4c and "+Trig" or "") end
     end
 
     _hooks_installed = true
@@ -217,9 +297,103 @@ end
 function M.tick_staff_gate()
 end
 
+local function dump_montage_notifies(montage_path)
+    local am = StaticFindObject and select(2, pcall(StaticFindObject, montage_path))
+    if not is_valid(am) and LoadAsset then
+        local ok, o = pcall(LoadAsset, montage_path)
+        if ok then am = o end
+    end
+    if not is_valid(am) then
+        return "montage not found: " .. tostring(montage_path)
+    end
+    local lines = {}
+    pcall(function()
+        local sl = am.SequenceLength
+        lines[#lines + 1] = string.format("Montage=%s SequenceLength=%.3fs RateScale=%.3f",
+            montage_path:match("[^%.]+$") or montage_path, tonumber(sl) or -1, tonumber(am.RateScale) or 1)
+    end)
+    pcall(function()
+        local secs = am.CompositeSections
+        local n = (secs and secs.GetArrayNum and secs:GetArrayNum()) or 0
+        for i = 1, n do
+            local s = unwrap(secs[i])
+            if s then
+                local sn = "?"
+                pcall(function() sn = s.SectionName:ToString() end)
+                local st = -1
+                pcall(function() st = s.LinkValue end)
+                local nxt = "?"
+                pcall(function() nxt = s.NextSectionName:ToString() end)
+                lines[#lines + 1] = string.format("  Section[%d] %s @ %.3fs -> %s", i, tostring(sn), tonumber(st) or -1, tostring(nxt))
+            end
+        end
+    end)
+    pcall(function()
+        local arr = am.Notifies
+        local n = (arr and arr.GetArrayNum and arr:GetArrayNum()) or 0
+        for i = 1, n do
+            local ev = unwrap(arr[i])
+            if ev then
+                local t = -1
+                pcall(function() t = ev.LinkValue end)
+                local nm = "?"
+                pcall(function() nm = ev.NotifyName:ToString() end)
+                local no = nil
+                pcall(function() no = unwrap(ev.Notify) end)
+                local nst = nil
+                pcall(function() nst = unwrap(ev.NotifyStateClass) end)
+                local cls_str = ""
+                if is_valid(no) then
+                    cls_str = "Notify=" .. tostring(get_full_name(no))
+                    local ok_t, tmpl = pcall(function() return no.Template end)
+                    if ok_t and is_valid(tmpl) then
+                        cls_str = cls_str .. " Template=" .. tostring(get_full_name(tmpl))
+                    end
+                elseif is_valid(nst) then
+                    cls_str = "State=" .. tostring(get_full_name(nst))
+                    local ok_t, tmpl = pcall(function() return nst.Template end)
+                    if ok_t and is_valid(tmpl) then
+                        cls_str = cls_str .. " Template=" .. tostring(get_full_name(tmpl))
+                    end
+                end
+                lines[#lines + 1] = string.format("  Notify[%d] @ %.3fs name=%s %s", i, tonumber(t) or -1, tostring(nm), cls_str)
+            end
+        end
+    end)
+    for _, l in ipairs(lines) do
+        print("[RSDWTools.TRACE] " .. l .. "\n")
+    end
+    return string.format("dumped %d lines to UE4SS.log", #lines)
+end
+
+local _trace_installed = false
+local _trace_t0 = nil
+local function trace_log(tag, msg)
+    local now = os.clock()
+    if not _trace_t0 or (now - _trace_t0) > 10.0 then _trace_t0 = now end
+    print(string.format("[RSDWTools.TRACE t=%.3fs] %s %s\n", now - _trace_t0, tag, tostring(msg or "")))
+end
+
+local function install_trace_hooks()
+    return true, "static dump only (native OnMontageEnded hook removed after crash)"
+end
+
 function M.set_enabled(arg)
     local s = tostring(arg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-    if s == "on" or s == "true" or s == "1" then
+    if s == "trace" then
+        local montages = {
+            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Earth_Secondary_Conjure.AM_PlayerM_Attack_Magic_Earth_Secondary_Conjure",
+            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Water_Secondary.AM_PlayerM_Attack_Magic_Water_Secondary",
+            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Fire_Secondary_Intro.AM_PlayerM_Attack_Magic_Fire_Secondary_Intro",
+            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Air_Secondary_Conjure.AM_PlayerM_Attack_Magic_Air_Secondary_Conjure",
+            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Water_03.AM_PlayerM_Attack_Magic_Water_03",
+        }
+        local summary = {}
+        for _, mp in ipairs(montages) do
+            summary[#summary + 1] = dump_montage_notifies(mp)
+        end
+        return true, table.concat(summary, " | ")
+    elseif s == "on" or s == "true" or s == "1" then
         local ok, info = install_hooks()
         if not ok then return false, info end
         _enabled = true

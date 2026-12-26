@@ -646,6 +646,36 @@
           "kind": "raw"
         },
         {
+          "name": "Earth Staff Unblock Move",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldBlockMovement false",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Earth Staff Enable Strafe",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldEnableStrafing true",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Earth Staff Move Speed",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 MaxMovementSpeedDuringMontage 300.0",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
           "name": "Staff Hold Required",
           "class": "",
           "reach_spec": "",
@@ -2428,6 +2458,36 @@
           "reach_spec": "",
           "field": "",
           "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_Collision_0 bShouldCacheAndUseActivationLocation true",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Earth_HOLD Block Move",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldBlockMovement true",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Earth_HOLD Strafe Off",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 bShouldEnableStrafing false",
+          "type": "",
+          "ue_type": "",
+          "kind": "raw"
+        },
+        {
+          "name": "Restore Earth_HOLD Speed 0",
+          "class": "",
+          "reach_spec": "",
+          "field": "",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD:SpellModule_PlayMontage_0 MaxMovementSpeedDuringMontage 0.0",
           "type": "",
           "ue_type": "",
           "kind": "raw"
