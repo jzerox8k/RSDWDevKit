@@ -175,29 +175,31 @@ local function install_hooks()
         )
         if ok3 then registered[#registered + 1] = "AirAOE" end
 
-        -- 3b. Water Staff Geyser (BP_Spell_Primary_Water_03_AOE_C): ensure Niagara activates when
-        -- SpawnActor_0 is gated on Activated (1).
+        -- 3b. Water_03 (Geyser): 2x speed with soft Deactivate() fade instead of hard cut/hide.
         local ok3b = pcall(RegisterHook,
             "/Game/Gameplay/Character/Player/Spells/Combat/Water/BP_Spell_Primary_Water_03_AOE.BP_Spell_Primary_Water_03_AOE_C:SetAbilitySpawnedActorEnabled",
             function(self_p, enabled_p)
                 if not _enabled then return end
                 local actor = unwrap(self_p)
                 local en = unwrap(enabled_p)
-                if not is_valid(actor) then return end
-                pcall(function()
-                    local nc = actor.Niagara
-                    local nvalid = is_valid(nc)
-                    local ac = actor.AudioComponent
-                    if en then
-                        if nvalid then nc:Activate(true) end
-                    else
-                        if is_valid(ac) then ac:Stop() end
-                    end
-                    print(string.format("[RSDWTools] Water03AOE en=%s nc=%s ac=%s\n", tostring(en), tostring(nvalid), tostring(is_valid(ac))))
-                end)
+                if not (en and is_valid(actor)) then return end
+                pcall(function() actor.CustomTimeDilation = 2.0 end)
+                print("[RSDWTools] Water03Brief start ctd=2.0\n")
+                if ExecuteWithDelay and ExecuteInGameThread then
+                    ExecuteWithDelay(900, function()
+                        ExecuteInGameThread(function()
+                            if not _enabled or not is_valid(actor) then return end
+                            pcall(function()
+                                local nc = actor.Niagara
+                                if is_valid(nc) then nc:Deactivate() end
+                            end)
+                            print("[RSDWTools] Water03Brief soft deactivate @ 900ms\n")
+                        end)
+                    end)
+                end
             end
         )
-        if ok3b then registered[#registered + 1] = "Water03AOE" end
+        if ok3b then registered[#registered + 1] = "Water03Brief" end
         -- 4. Earth Staff full-charge gate via BP_SMBG_EarthTremorAOE_C (zero polling,
         -- zero LoopAsync, zero NotifyOnNewObject, zero FindAllOf):
         --   - Init caches the InputHoldingTrackerRuntime directly from parent_aa.AbilityInstance.Graph
@@ -280,6 +282,210 @@ local function install_hooks()
             print("[RSDWTools] EarthGate:Trigger\n")
         end)
         if ok4a then registered[#registered + 1] = "EarthGate" .. (ok4c and "+Trig" or "") end
+
+        -- 4b. Water Staff full-charge gate via BP_SMBG_WaterHealAOE_C (zero polling).
+        -- Checks equipped weapon MagicAttackCollection so Water Wand keeps vanilla heal circle.
+        local function is_staff_equipped(inst)
+            if not is_valid(inst) then return false, "invalid_inst" end
+            local ok_eq, eq = pcall(function() return inst:GetPlayerEquipmentComponent() end)
+            if not (ok_eq and is_valid(eq)) then return false, "no_eq_comp" end
+            local ok_d, hd = pcall(function() return eq:GetHeldEquipmentDataRight() end)
+            if not (ok_d and is_valid(hd)) then return false, "no_held_right" end
+            local ok_c, col = pcall(function() return hd.MagicAttackCollection end)
+            if not (ok_c and is_valid(col)) then return false, "no_magic_col" end
+            local cn = get_full_name(col) or ""
+            return cn:find("Staff", 1, true) ~= nil, cn
+        end
+
+        local water_base = "/Game/Gameplay/Character/Player/Spells/Combat/Water/BP_SMBG_WaterHealAOE.BP_SMBG_WaterHealAOE_C"
+        local _water_gen = 0
+        local _water_staff_active = false
+        local _water_last_inst = nil
+        local _water_last_aa = nil
+        local _water_staff_dispatched = false
+
+        local function dispatch_water_04_for_staff(inst, reason)
+            if _water_staff_dispatched then return end
+            if not is_valid(inst) then return end
+            _water_staff_dispatched = true
+            pcall(function()
+                local lib = StaticFindObject and select(2, pcall(StaticFindObject, "/Script/Dominion.Default__DominionRuntimeBlueprintLibrary")) or nil
+                local w4_path = "/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04"
+                local w4 = StaticFindObject and select(2, pcall(StaticFindObject, w4_path)) or nil
+                if not is_valid(w4) and LoadAsset then
+                    local ok_l, o = pcall(LoadAsset, w4_path)
+                    if ok_l then w4 = o end
+                end
+                if not (is_valid(lib) and is_valid(w4)) then
+                    print(string.format("[RSDWTools] WaterStaffDispatch(%s): missing lib/w4\n", tostring(reason)))
+                    return
+                end
+                local xform = inst:GetTransform()
+                pcall(function()
+                    local cm = inst:GetPlayerCombatMagicComponent()
+                    if is_valid(cm) then cm:Server_CancelAbility() end
+                end)
+                if ExecuteWithDelay and ExecuteInGameThread then
+                    ExecuteWithDelay(16, function()
+                        ExecuteInGameThread(function()
+                            if not (_enabled and is_valid(inst) and is_valid(lib) and is_valid(w4)) then return end
+                            local ok_c, err_c = pcall(function()
+                                lib:TriggerModularAbilityForPlayer(inst, w4, xform, {})
+                            end)
+                            print(string.format("[RSDWTools] WaterStaffDispatch(%s,+16ms): ok=%s err=%s\n", tostring(reason), tostring(ok_c), tostring(err_c)))
+                        end)
+                    end)
+                end
+            end)
+        end
+
+        local ok4w = pcall(RegisterHook, water_base .. ":Init", function(_self_p, inst_p, parent_aa_p)
+            if not _enabled then return end
+            local inst = unwrap(inst_p)
+            local aa = unwrap(parent_aa_p)
+            local is_staff, col_name = is_staff_equipped(inst)
+            _water_staff_active = is_staff
+            _water_staff_dispatched = false
+            _water_last_inst = is_staff and inst or nil
+            _water_last_aa = is_staff and aa or nil
+            local rt, sd = find_holding_rt_on_actor(aa)
+            if not (rt and sd) then
+                print(string.format("[RSDWTools] WaterGate:Init mode=%s col=%s NO rt+sd\n", is_staff and "STAFF" or "WAND", tostring(col_name)))
+                return
+            end
+            pcall(function() sd.InputHoldingLoopExitType = 2 end)
+            _water_gen = _water_gen + 1
+            local my_gen = _water_gen
+            local init_ht = -1
+            pcall(function() init_ht = rt.HoldingTime end)
+            print(string.format("[RSDWTools] WaterGate:Init mode=%s gen=%d ht=%.2f exit=2\n", is_staff and "STAFF" or "WAND", my_gen, tonumber(init_ht) or -1))
+
+            -- AM_PlayerM_Attack_Magic_Water_Secondary: StartCharging_C @ 1.633s, NS_VFX_Cast_WaterMagic_Charge @ 1.599s.
+            -- 4600ms holds both Wand & Staff cleanly until full charge.
+            if ExecuteWithDelay and ExecuteInGameThread then
+                local function watch_staff_release()
+                    if not _enabled or my_gen ~= _water_gen or _water_staff_dispatched then return end
+                    if not (is_valid(rt) and is_valid(inst)) then return end
+                    local ok_rel, rel = pcall(function() return rt.bHasReleasedInput end)
+                    if ok_rel and rel then
+                        dispatch_water_04_for_staff(inst, "release")
+                        return
+                    end
+                    ExecuteWithDelay(30, function()
+                        ExecuteInGameThread(watch_staff_release)
+                    end)
+                end
+
+                ExecuteWithDelay(4600, function()
+                    ExecuteInGameThread(function()
+                        if not _enabled or my_gen ~= _water_gen then return end
+                        if not (is_valid(rt) and is_valid(sd)) then return end
+                        local ok_rel, rel = pcall(function() return rt.bHasReleasedInput end)
+                        local ok_ht, ht = pcall(function() return rt.HoldingTime end)
+                        if (not ok_rel or not rel) and ok_ht and type(ht) == "number" and ht >= 2.50 then
+                            pcall(function() sd.InputHoldingLoopExitType = 0 end)
+                            print(string.format("[RSDWTools] WaterGate:Unlock mode=%s gen=%d ht=%.2f -> exit=0\n", is_staff and "STAFF" or "WAND", my_gen, ht))
+                            if is_staff then
+                                watch_staff_release()
+                            end
+                        else
+                            print(string.format("[RSDWTools] WaterGate:Skip mode=%s gen=%d rel=%s ht=%s\n", is_staff and "STAFF" or "WAND", my_gen, tostring(rel), tostring(ht)))
+                        end
+                    end)
+                end)
+            end
+        end)
+        local ok4wt = pcall(RegisterHook, water_base .. ":Trigger", function(_self_p)
+            if not _enabled then return end
+            print(string.format("[RSDWTools] WaterGate:Trigger mode=%s\n", _water_staff_active and "STAFF" or "WAND"))
+            if _water_staff_active and not _water_staff_dispatched then
+                dispatch_water_04_for_staff(_water_last_inst, "trigger_fallback")
+            end
+        end)
+        local ok4wc = pcall(RegisterHook,
+            "/Game/Gameplay/Character/Player/Spells/Combat/Water/BP_Spell_Secondary_HealCircleFloor.BP_Spell_Secondary_HealCircleFloor_C:ReceiveBeginPlay",
+            function(self_p)
+                if not _enabled then return end
+                if _water_staff_active then
+                    local actor = unwrap(self_p)
+                    if is_valid(actor) then
+                        pcall(function() actor:K2_DestroyActor() end)
+                        print("[RSDWTools] WaterGate:Suppressed HealCircleFloor for STAFF\n")
+                    end
+                end
+            end
+        )
+        if ok4w then registered[#registered + 1] = "WaterGate" .. (ok4wt and "+Trig" or "") .. (ok4wc and "+NoHealOnStaff" or "") end
+
+        -- 5. Shared zero-polling Staff full-charge gate via SpellModule_Blueprint_Gate
+        -- (SMBG_Primary_Earth_ApplyAmor_Base_C:Init fires once at t=0.000s while
+        -- SpawnActor_0 stays cleanly gated on Activated (1)). Ready for Fire_04 / Air_04.
+        local GATE_DELAYS = {
+            DA_Spell_Primary_Water_04 = {
+                delay_ms = 2950,
+                min_ht = 2.75,
+            },
+        }
+        local _gate_gen = {}
+        local _gate_sfx_cache = {}
+        local function set_gate_sfx_vol(cfg, v)
+            if not (cfg and cfg.sfx) then return end
+            local obj = _gate_sfx_cache[cfg.sfx]
+            if not is_valid(obj) and StaticFindObject then
+                obj = select(2, pcall(StaticFindObject, cfg.sfx))
+                _gate_sfx_cache[cfg.sfx] = obj
+            end
+            if is_valid(obj) then
+                pcall(function() obj.Volume = v end)
+            end
+        end
+        local ok5 = pcall(RegisterHook,
+            "/Game/Gameplay/Character/Player/Spells/Combat/Earth/SMBG_Primary_Earth_ApplyAmor_Base.SMBG_Primary_Earth_ApplyAmor_Base_C:Init",
+            function(_self_p, _inst_p, parent_aa_p)
+                if not _enabled then return end
+                local aa = unwrap(parent_aa_p)
+                if not is_valid(aa) then return end
+                local dname = ""
+                pcall(function() dname = get_full_name(aa.Data) or "" end)
+                local matched_key, cfg = nil, nil
+                for k, v in pairs(GATE_DELAYS) do
+                    if dname:find(k, 1, true) then
+                        matched_key, cfg = k, v
+                        break
+                    end
+                end
+                if not cfg then return end
+                local rt, sd = find_holding_rt_on_actor(aa)
+                if not (rt and sd) then
+                    print(string.format("[RSDWTools] StaffGate[%s]:Init no rt+sd on graph\n", matched_key))
+                    return
+                end
+                set_gate_sfx_vol(cfg, 0.0)
+                pcall(function() sd.InputHoldingLoopExitType = 2 end)
+                local my_gen = (_gate_gen[matched_key] or 0) + 1
+                _gate_gen[matched_key] = my_gen
+                print(string.format("[RSDWTools] StaffGate[%s]:Init gen=%d exit=2\n", matched_key, my_gen))
+
+                if ExecuteWithDelay and ExecuteInGameThread then
+                    ExecuteWithDelay(cfg.delay_ms, function()
+                        ExecuteInGameThread(function()
+                            if not _enabled or my_gen ~= _gate_gen[matched_key] then return end
+                            if not (is_valid(rt) and is_valid(sd)) then return end
+                            local ok_rel, rel = pcall(function() return rt.bHasReleasedInput end)
+                            local ok_ht, ht = pcall(function() return rt.HoldingTime end)
+                            if (not ok_rel or not rel) and ok_ht and type(ht) == "number" and ht >= cfg.min_ht then
+                                set_gate_sfx_vol(cfg, cfg.sfx_vol or 1.0)
+                                pcall(function() sd.InputHoldingLoopExitType = 0 end)
+                                print(string.format("[RSDWTools] StaffGate[%s]:Unlock gen=%d ht=%.2f -> exit=0\n", matched_key, my_gen, ht))
+                            else
+                                print(string.format("[RSDWTools] StaffGate[%s]:Skip gen=%d rel=%s ht=%s\n", matched_key, my_gen, tostring(rel), tostring(ht)))
+                            end
+                        end)
+                    end)
+                end
+            end
+        )
+        if ok5 then registered[#registered + 1] = "StaffGateBP" end
     end
 
     _hooks_installed = true
@@ -378,21 +584,56 @@ local function install_trace_hooks()
     return true, "static dump only (native OnMontageEnded hook removed after crash)"
 end
 
+local function dump_ability_modules(ability_path)
+    local ab = StaticFindObject and select(2, pcall(StaticFindObject, ability_path))
+    if not is_valid(ab) then return "ability not found: " .. tostring(ability_path) end
+    local lines = { "Ability=" .. (ability_path:match("[^%.]+$") or ability_path) }
+    pcall(function()
+        local arr = ab.Modules.Modules
+        local n = (arr and arr.GetArrayNum and arr:GetArrayNum()) or 0
+        for i = 1, n do
+            local elem = unwrap(arr[i])
+            local m = elem and unwrap(elem.Module) or nil
+            if is_valid(m) then
+                local cls = "?"
+                pcall(function() cls = get_full_name(m:GetClass()) or "?" end)
+                cls = cls:match("[^%.]+$") or cls
+                local mn = "?"
+                pcall(function() mn = m.ModuleName:ToString() end)
+                local bt, st = "?", "?"
+                pcall(function() bt = tostring(m.Triggers.bHasStateTrigger) end)
+                pcall(function() st = tostring(m.Triggers.StateTrigger) end)
+                local extras = {}
+                for _, ref_f in ipairs({"OptionalTargetingModule","OptionalShapeModule","OptionalSpawnActorModule","OptionalMovementModule","InputHoldingTrackerModule","ChargeUpTrackerModule"}) do
+                    pcall(function()
+                        local r = m[ref_f]
+                        if r and r.ModuleName then
+                            local rn = r.ModuleName:ToString()
+                            if rn and rn ~= "None" and rn ~= "" then
+                                extras[#extras + 1] = ref_f .. "=" .. rn
+                            end
+                        end
+                    end)
+                end
+                local ex_s = (#extras > 0) and (" [" .. table.concat(extras, ", ") .. "]") or ""
+                lines[#lines + 1] = string.format("  Mod[%d] %s (%s) trig=%s/%s%s", i, mn, cls, bt, st, ex_s)
+            end
+        end
+    end)
+    for _, l in ipairs(lines) do
+        print("[RSDWTools.TRACE] " .. l .. "\n")
+    end
+    return string.format("dumped %d modules", #lines - 1)
+end
+
 function M.set_enabled(arg)
     local s = tostring(arg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if s == "trace" then
-        local montages = {
-            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Earth_Secondary_Conjure.AM_PlayerM_Attack_Magic_Earth_Secondary_Conjure",
-            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Water_Secondary.AM_PlayerM_Attack_Magic_Water_Secondary",
-            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Fire_Secondary_Intro.AM_PlayerM_Attack_Magic_Fire_Secondary_Intro",
-            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Air_Secondary_Conjure.AM_PlayerM_Attack_Magic_Air_Secondary_Conjure",
-            "/Game/Art/Animation/PlayerM/Staff/AM_PlayerM_Attack_Magic_Water_03.AM_PlayerM_Attack_Magic_Water_03",
-        }
-        local summary = {}
-        for _, mp in ipairs(montages) do
-            summary[#summary + 1] = dump_montage_notifies(mp)
-        end
-        return true, table.concat(summary, " | ")
+        local info_w = dump_ability_modules("/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_03.DA_Spell_Primary_Water_03")
+        local info_wh = dump_ability_modules("/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Secondary_Water_HOLD.DA_Spell_Secondary_Water_HOLD")
+        local info_w4 = dump_ability_modules("/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04")
+        local info_e = dump_ability_modules("/Game/Gameplay/Character/Player/Spells/Combat/Earth/DA_Spell_Secondary_Earth_HOLD.DA_Spell_Secondary_Earth_HOLD")
+        return true, table.concat({info_w, info_wh, info_w4, info_e}, " | ")
     elseif s == "on" or s == "true" or s == "1" then
         local ok, info = install_hooks()
         if not ok then return false, info end
