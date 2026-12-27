@@ -1873,21 +1873,21 @@
           "kind": "raw"
         },
         {
-          "name": "Restore Water04 Spawn Off",
+          "name": "Restore Water04 Spawn On",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.bHasStateTrigger false",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.bHasStateTrigger true",
           "type": "",
           "ue_type": "",
           "kind": "raw"
         },
         {
-          "name": "Restore Water04 Spawn State0",
+          "name": "Restore Water04 Spawn Activated",
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.StateTrigger 0",
+          "value": "player.field.set asset:/Game/Gameplay/Character/Player/Spells/Combat/Water/DA_Spell_Primary_Water_04.DA_Spell_Primary_Water_04:SpellModule_SpawnActor_0 Triggers.StateTrigger 1",
           "type": "",
           "ue_type": "",
           "kind": "raw"
@@ -3067,7 +3067,7 @@
           "class": "",
           "reach_spec": "",
           "field": "",
-          "value": "Magic Combat Rework + Prayers: Restored Vanilla",
+          "value": "Vanilla Magic Combat + Prayers Restored (re-equip weapon & armor)",
           "type": "",
           "ue_type": "",
           "kind": "umg",
