@@ -826,16 +826,6 @@
           "kind": "raw"
         },
         {
-          "name": "Earth Wand Mute AoE SFX",
-          "class": "",
-          "reach_spec": "",
-          "field": "",
-          "value": "player.field.set asset:/Game/Audio/MetasoundSources/Combat/Magic/EarthMagic/MSS_Co_Ma_Earth_Combo4_AoE.MSS_Co_Ma_Earth_Combo4_AoE Volume 0.0",
-          "type": "",
-          "ue_type": "",
-          "kind": "raw"
-        },
-        {
           "name": "Water04 Spawn Trigger On",
           "class": "",
           "reach_spec": "",

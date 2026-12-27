@@ -61,10 +61,43 @@ local function get_full_name(obj)
     return nil
 end
 
+local function has_charge_tracker(aa)
+    if not is_valid(aa) then return false end
+    local ok_i, ainst = pcall(function() return aa.AbilityInstance end)
+    if not (ok_i and is_valid(ainst)) then return false end
+    local ok_g, g = pcall(function() return ainst.Graph end)
+    if not (ok_g and g) then return false end
+    local function scan(arr)
+        if not arr then return false end
+        local n = 0
+        local ok_n, cnt = pcall(function() return arr:GetArrayNum() end)
+        if ok_n and type(cnt) == "number" then n = cnt
+        else
+            local ok_n2, cnt2 = pcall(function() return #arr end)
+            if ok_n2 and type(cnt2) == "number" then n = cnt2 end
+        end
+        for i = 1, n do
+            local ok_e, m = pcall(function() return unwrap(arr[i]) end)
+            if ok_e and is_valid(m) then
+                local ok_c, cls = pcall(function() return m:GetClass() end)
+                if ok_c and is_valid(cls) then
+                    local cn = get_full_name(cls) or ""
+                    if cn:find("ChargeUpTrackerRuntime", 1, true) then
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+    return scan(g.NonReplicatedRuntimeModules) or scan(g.ReplicatedRuntimeModules)
+end
+
 local function read_charge_from_instance(inst)
     if not is_valid(inst) then return nil end
     local ok_o, outer = pcall(function() return inst:GetOuter() end)
     if not (ok_o and is_valid(outer)) then return nil end
+    if not has_charge_tracker(outer) then return nil end
     local ok_v, val = pcall(function() return outer:GetChargeUpTrackerValue() end)
     if ok_v and type(val) == "number" and val > 0.05 and val < 5.0 then
         return val
@@ -85,7 +118,7 @@ local function read_active_spell_charge(spell_substr)
                 local ok_data, data = pcall(function() return aa.Data end)
                 if ok_data and is_valid(data) then
                     local fn = get_full_name(data)
-                    if fn and fn:find(spell_substr, 1, true) then
+                    if fn and fn:find(spell_substr, 1, true) and has_charge_tracker(aa) then
                         local ok_v, val = pcall(function() return aa:GetChargeUpTrackerValue() end)
                         if ok_v and type(val) == "number" and val > 0.05 and val < 5.0 then
                             best = val
@@ -189,6 +222,32 @@ local function install_hooks()
             end
         )
         if ok1 then registered[#registered + 1] = "Earth" end
+
+        local ok1b = pcall(RegisterHook,
+            "/Game/Gameplay/Character/Player/Spells/Combat/Earth/BP_Spell_Primary_Earth_04_AOE_NEW.BP_Spell_Primary_Earth_04_AOE_NEW_C:SetAbilitySpawnedActorEnabled",
+            function(self_p, enabled_p, inst_p)
+                if not _enabled then return end
+                local actor = unwrap(self_p)
+                local en = unwrap(enabled_p)
+                if not (en and is_valid(actor)) then return end
+                local inst = unwrap(inst_p)
+                local ctx = is_valid(inst) and inst or actor
+                local dom_aud = StaticFindObject and select(2, pcall(StaticFindObject, "/Script/Dominion.Default__DominionAudioFunctionLibrary")) or nil
+                local spath = "/Game/Audio/MetasoundSources/Combat/Magic/EarthMagic/MSS_Co_Ma_Earth_Secondary_Stomp.MSS_Co_Ma_Earth_Secondary_Stomp"
+                local snd = StaticFindObject and select(2, pcall(StaticFindObject, spath)) or nil
+                if not is_valid(snd) and LoadAsset then
+                    local ok_l, o = pcall(LoadAsset, spath)
+                    if ok_l then snd = o end
+                end
+                if is_valid(dom_aud) and is_valid(snd) then
+                    pcall(function()
+                        local loc = ctx:K2_GetActorLocation()
+                        dom_aud:DomPlaySoundAtLocation(ctx, snd, loc, { Pitch = 0, Yaw = 0, Roll = 0 }, ctx, nil, false, 1)
+                    end)
+                end
+            end
+        )
+        if ok1b then registered[#registered + 1] = "EarthStomp" end
 
         -- 2. Air Wand Projectile: BP_Spell_Projectile_Parent_C:SetAbilityInstance
         local ok2 = pcall(RegisterHook,
@@ -303,8 +362,48 @@ local function install_hooks()
         local _gate_dispatched = {}
         local _water_staff_active = false
         local _water_last_inst = nil
+        local _last_pai = {}
 
-        local function dispatch_staff_finisher(key, inst, spell_path, reason)
+        local function capture_active_pai(inst)
+            local found = nil
+            local cnt = 0
+            pcall(function()
+                local pap = inst.PlayerActionPerformerComponent
+                if not is_valid(pap) then return end
+                local cta = pap.CurrentlyTriggeredActions
+                if not (cta and cta.ForEach) then return end
+                cta:ForEach(function(k, v)
+                    cnt = cnt + 1
+                    local kval = nil
+                    pcall(function() kval = k:get() end)
+                    local vval = nil
+                    pcall(function() vval = v:get() end)
+                    vval = vval or v
+                    if vval ~= nil and found == nil then
+                        found = vval
+                    end
+                    -- Prefer the entry whose ActionInputType is Special (2) if visible
+                    if vval ~= nil and kval == 2 then
+                        found = vval
+                    end
+                end)
+            end)
+            if found == nil then return nil, cnt end
+            local tbl = {}
+            pcall(function() tbl.Data = found.Data end)
+            pcall(function() tbl.ActionGranter = found.ActionGranter end)
+            pcall(function() tbl.PlayerOwner = found.PlayerOwner end)
+            pcall(function() tbl.EquipmentHand = found.EquipmentHand end)
+            pcall(function() tbl.ActionInputType = found.ActionInputType end)
+            pcall(function() tbl.DesiredActionTarget = found.DesiredActionTarget end)
+            -- Sanity-check that we actually extracted a table with an ActionGranter or Data
+            if tbl.ActionGranter == nil and tbl.Data == nil then
+                return nil, cnt
+            end
+            return tbl, cnt
+        end
+
+        local function dispatch_staff_finisher(key, inst, spell_path, reason, is_staff)
             if _gate_dispatched[key] then return end
             if not is_valid(inst) then return end
             _gate_dispatched[key] = true
@@ -315,23 +414,55 @@ local function install_hooks()
                     local ok_l, o = pcall(LoadAsset, spell_path)
                     if ok_l then sp = o end
                 end
-                if not (is_valid(lib) and is_valid(sp)) then
-                    print(string.format("[RSDWTools] StaffDispatch[%s](%s): missing lib/spell\n", key, tostring(reason)))
+                if not is_valid(sp) then
+                    print(string.format("[RSDWTools] StaffDispatch[%s](%s): missing spell\n", key, tostring(reason)))
                     return
                 end
+                local pa_path = is_staff
+                    and "/Game/Gameplay/Character/Player/Abilities/AttackSpells/PA_SecondaryMagicAttack_BaseAction.Default__PA_SecondaryMagicAttack_BaseAction_C"
+                    or  "/Game/Gameplay/Character/Player/Abilities/AttackSpells/PA_MagicAttack_Secondary.Default__PA_MagicAttack_Secondary_C"
+                local pa_cdo = StaticFindObject and select(2, pcall(StaticFindObject, pa_path)) or nil
                 local xform = inst:GetTransform()
+                local saved_pai = _last_pai[key]
+                if saved_pai == nil then
+                    saved_pai = capture_active_pai(inst)
+                end
                 pcall(function()
                     local cm = inst:GetPlayerCombatMagicComponent()
-                    if is_valid(cm) then cm:Server_CancelAbility() end
+                    if is_valid(cm) then
+                        cm:Server_CancelAbility()
+                    end
                 end)
                 if ExecuteWithDelay and ExecuteInGameThread then
                     ExecuteWithDelay(16, function()
                         ExecuteInGameThread(function()
-                            if not (_enabled and is_valid(inst) and is_valid(lib) and is_valid(sp)) then return end
-                            local ok_c, err_c = pcall(function()
-                                lib:TriggerModularAbilityForPlayer(inst, sp, xform, {})
-                            end)
-                            print(string.format("[RSDWTools] StaffDispatch[%s](%s,+16ms): ok=%s err=%s\n", key, tostring(reason), tostring(ok_c), tostring(err_c)))
+                            if not (_enabled and is_valid(inst) and is_valid(sp)) then return end
+                            local used_native = false
+                            if is_valid(pa_cdo) and saved_pai ~= nil then
+                                local prev_cached = nil
+                                pcall(function() prev_cached = pa_cdo.CachedAbility end)
+                                local ok_set = pcall(function() pa_cdo.CachedAbility = sp end)
+                                if ok_set then
+                                    local ok_t, err_t = pcall(function()
+                                        pa_cdo:OnInputTriggered(inst, {}, saved_pai)
+                                    end)
+                                    pcall(function()
+                                        if is_valid(prev_cached) then pa_cdo.CachedAbility = prev_cached end
+                                    end)
+                                    print(string.format("[RSDWTools] StaffDispatch[%s](%s,native_pa): ok=%s err=%s granter=%s hand=%s\n",
+                                        key, tostring(reason), tostring(ok_t), tostring(err_t),
+                                        tostring(saved_pai.ActionGranter ~= nil and is_valid(saved_pai.ActionGranter)),
+                                        tostring(saved_pai.EquipmentHand)))
+                                    if ok_t then used_native = true end
+                                end
+                            end
+                            if not used_native and is_valid(lib) then
+                                local ok_c, err_c = pcall(function()
+                                    lib:TriggerModularAbilityForPlayer(inst, sp, xform, {})
+                                end)
+                                print(string.format("[RSDWTools] StaffDispatch[%s](%s,fallback_trig): ok=%s err=%s pai=%s\n",
+                                    key, tostring(reason), tostring(ok_c), tostring(err_c), tostring(saved_pai ~= nil)))
+                            end
                         end)
                     end)
                 end
@@ -352,9 +483,11 @@ local function install_hooks()
                 return
             end
             pcall(function() sd.InputHoldingLoopExitType = 2 end)
+            local pai, cta_cnt = capture_active_pai(inst)
+            _last_pai[key] = pai
             local my_gen = (_gate_gen[key] or 0) + 1
             _gate_gen[key] = my_gen
-            print(string.format("[RSDWTools] ChargeGate[%s]:Init mode=%s gen=%d exit=2\n", key, is_staff and "STAFF" or "WAND", my_gen))
+            print(string.format("[RSDWTools] ChargeGate[%s]:Init mode=%s gen=%d exit=2 pai=%s(cta=%d)\n", key, is_staff and "STAFF" or "WAND", my_gen, tostring(pai ~= nil), cta_cnt))
 
             if not (ExecuteWithDelay and ExecuteInGameThread) then return end
 
@@ -363,7 +496,7 @@ local function install_hooks()
                 if not (is_valid(rt) and is_valid(inst)) then return end
                 local ok_rel, rel = pcall(function() return rt.bHasReleasedInput end)
                 if ok_rel and rel then
-                    dispatch_staff_finisher(key, inst, spell_path, label)
+                    dispatch_staff_finisher(key, inst, spell_path, label, is_staff)
                     return
                 end
                 ExecuteWithDelay(30, function()
@@ -460,7 +593,7 @@ local function install_hooks()
             if not _enabled then return end
             print(string.format("[RSDWTools] ChargeGate[Water]:Trigger mode=%s\n", _water_staff_active and "STAFF" or "WAND"))
             if _water_staff_active and not _gate_dispatched["Water"] then
-                dispatch_staff_finisher("Water", _water_last_inst, HOLD_CONFIGS.Water.staff_spell, "trigger_fallback")
+                dispatch_staff_finisher("Water", _water_last_inst, HOLD_CONFIGS.Water.staff_spell, "trigger_fallback", true)
             end
         end)
         local ok4wc = pcall(RegisterHook,
