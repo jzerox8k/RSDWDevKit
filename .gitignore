@@ -1,0 +1,10 @@
+# RSDWTools runtime caches, state, and one-off debug dumps
+RSDWTools/ipc/catalog/
+RSDWTools/ipc/live_index.json
+RSDWTools/ipc/mods.json
+RSDWTools/ipc/oculus.json
+RSDWTools/ipc/scan_results.json
+RSDWTools/ipc/widgets.json
+RSDWTools/ipc/vfx_charge_scale.state
+RSDWTools/ipc/actor_info.json
+RSDWTools/ipc/cdo_deep_log.txt
