@@ -93,6 +93,664 @@ local function cues_addr(obj)
 end
 
 local _cues_active_aa = nil
+local _ns_ctrl = { earth = nil, fire = nil }
+local _ns_ctrl_gen = { earth = 0, fire = 0 }
+
+local function ns_find_asset(path)
+    local obj = nil
+    if StaticFindObject then
+        local ok, o = pcall(StaticFindObject, path)
+        if ok and is_valid(o) then obj = o end
+    end
+    if not is_valid(obj) and LoadAsset then
+        local ok, o = pcall(LoadAsset, path)
+        if ok and is_valid(o) then obj = o end
+    end
+    if not is_valid(obj) and LoadObject then
+        local ok, o = pcall(LoadObject, path)
+        if ok and is_valid(o) then obj = o end
+    end
+    return obj
+end
+
+local function inspect_niagara_systems()
+    local targets = {
+        "/Game/Art/VFX/Library/Combat/Magic/Earth/Secondary/NS_Earth_Magic_Cast_Secondary.NS_Earth_Magic_Cast_Secondary",
+        "/Game/Art/VFX/Library/Combat/Magic/Fire/Attack_Secondary/NS_Magic_Secondary_Fire_Cast.NS_Magic_Secondary_Fire_Cast",
+        "/Game/Art/VFX/Library/Combat/Magic/Fire/NS_Attack_Fire_Magic_Charge_Staff_Looping.NS_Attack_Fire_Magic_Charge_Staff_Looping",
+    }
+    local lines = {}
+    local function push(s) lines[#lines + 1] = s end
+    for _, path in ipairs(targets) do
+        push("=== " .. path .. " ===")
+        local ns = ns_find_asset(path)
+        if not is_valid(ns) then
+            push("  NOT LOADED")
+        else
+            pcall(function()
+                push(string.format("  bFixedBounds=%s WarmupTime=%s bFixedTickDelta=%s FixedTickDeltaTime=%s",
+                    tostring(ns.bFixedBounds), tostring(ns.WarmupTime),
+                    tostring(ns.bFixedTickDelta), tostring(ns.FixedTickDeltaTime)))
+            end)
+            pcall(function()
+                local handles = ns.EmitterHandles
+                local n = 0
+                pcall(function() n = handles:GetArrayNum() end)
+                if n == 0 then pcall(function() n = handles:Num() end) end
+                if n == 0 then pcall(function() n = #handles end) end
+                push(string.format("  EmitterHandles (%d):", n))
+                for i = 1, n do
+                    local ok_h, h = pcall(function() return cues_unwrap(handles[i]) end)
+                    if ok_h and h ~= nil then
+                        local ename, en, mode = "?", "?", "?"
+                        pcall(function() ename = cues_fname(h.Name) end)
+                        pcall(function() en = tostring(h.bIsEnabled) end)
+                        pcall(function() mode = tostring(h.EmitterMode) end)
+                        push(string.format("    [%d] Name=%s bIsEnabled=%s EmitterMode=%s", i, ename, en, mode))
+                    end
+                end
+            end)
+            pcall(function()
+                local ep = ns.ExposedParameters
+                local spo = ep.SortedParameterOffsets
+                local n = 0
+                pcall(function() n = spo:GetArrayNum() end)
+                if n == 0 then pcall(function() n = spo:Num() end) end
+                if n == 0 then pcall(function() n = #spo end) end
+                push(string.format("  SortedParameterOffsets (%d):", n))
+                for i = 1, n do
+                    local ok_p, pv = pcall(function() return cues_unwrap(spo[i]) end)
+                    if ok_p and pv ~= nil then
+                        local pn, po = "?", "?"
+                        pcall(function() pn = cues_fname(pv.Name) end)
+                        pcall(function() po = tostring(pv.Offset) end)
+                        push(string.format("    [%d] Name=%s Offset=%s", i, pn, po))
+                    end
+                end
+                local redir = ep.UserParameterRedirects
+                if redir and redir.ForEach then
+                    push("  UserParameterRedirects:")
+                    redir:ForEach(function(k, v)
+                        local kn, vn = "?", "?"
+                        pcall(function() kn = cues_fname(cues_unwrap(k).Name) end)
+                        pcall(function() vn = cues_fname(cues_unwrap(v).Name) end)
+                        push(string.format("    %s => %s", kn, vn))
+                    end)
+                end
+            end)
+        end
+    end
+    local d = mod_paths.ipc_dir()
+    local out_path = d and (d .. "\\ns_inspect.txt") or nil
+    local body = table.concat(lines, "\n") .. "\n"
+    if out_path then pcall(mod_paths.write_atomic, out_path, body) end
+    print("[NS_INSPECT]\n" .. body)
+    return "wrote " .. tostring(#lines) .. " lines to ns_inspect.txt"
+end
+
+local function inspect_niagara_emitters()
+    local targets = {
+        { key = "earth", path = "/Game/Art/VFX/Library/Combat/Magic/Earth/Secondary/NS_Earth_Magic_Cast_Secondary.NS_Earth_Magic_Cast_Secondary" },
+        { key = "fire",  path = "/Game/Art/VFX/Library/Combat/Magic/Fire/Attack_Secondary/NS_Magic_Secondary_Fire_Cast.NS_Magic_Secondary_Fire_Cast" },
+    }
+    local lines = {}
+    local function push(s) lines[#lines + 1] = s end
+    for _, t in ipairs(targets) do
+        push("=== " .. t.key .. ": " .. t.path .. " ===")
+        local ns = ns_find_asset(t.path)
+        if not is_valid(ns) then
+            push("  NOT LOADED")
+        else
+            pcall(function()
+                local handles = ns.EmitterHandles
+                local n = 0
+                pcall(function() n = handles:GetArrayNum() end)
+                if n == 0 then pcall(function() n = handles:Num() end) end
+                if n == 0 then pcall(function() n = #handles end) end
+                for i = 1, n do
+                    local ok_h, h = pcall(function() return cues_unwrap(handles[i]) end)
+                    if ok_h and h ~= nil then
+                        local ename, en = "?", "?"
+                        pcall(function() ename = cues_fname(h.Name) end)
+                        pcall(function() en = tostring(h.bIsEnabled) end)
+                        push(string.format("  [%d] %s (handle.bIsEnabled=%s)", i, ename, en))
+                        pcall(function()
+                            local em = h.VersionedInstance.Emitter
+                            if not is_valid(em) then push("    Emitter=invalid"); return end
+                            local vd = em.VersionData
+                            local vn = 0
+                            pcall(function() vn = vd:GetArrayNum() end)
+                            if vn == 0 then pcall(function() vn = vd:Num() end) end
+                            if vn == 0 then pcall(function() vn = #vd end) end
+                            for v = 1, vn do
+                                local ok_v, vdata = pcall(function() return cues_unwrap(vd[v]) end)
+                                if ok_v and vdata ~= nil then
+                                    local rps = vdata.RendererProperties
+                                    local rn = 0
+                                    pcall(function() rn = rps:GetArrayNum() end)
+                                    if rn == 0 then pcall(function() rn = rps:Num() end) end
+                                    if rn == 0 then pcall(function() rn = #rps end) end
+                                    for r = 1, rn do
+                                        local ok_r, rp = pcall(function() return cues_unwrap(rps[r]) end)
+                                        if ok_r and is_valid(rp) then
+                                            local ren, rcls, rmat = "?", "?", "-"
+                                            pcall(function() ren = tostring(rp.bIsEnabled) end)
+                                            pcall(function() rcls = cues_name(rp:GetClass()) end)
+                                            pcall(function()
+                                                local m = rp.Material
+                                                if is_valid(m) then rmat = cues_name(m) end
+                                            end)
+                                            push(string.format("    v[%d].r[%d] bIsEnabled=%s cls=%s mat=%s", v, r, ren, rcls, rmat))
+                                        end
+                                    end
+                                end
+                            end
+                        end)
+                    end
+                end
+            end)
+        end
+    end
+    local d = mod_paths.ipc_dir()
+    local out_path = d and (d .. "\\ns_emitters.txt") or nil
+    local body = table.concat(lines, "\n") .. "\n"
+    if out_path then pcall(mod_paths.write_atomic, out_path, body) end
+    print("[NS_EMITTERS]\n" .. body)
+    return "wrote " .. tostring(#lines) .. " lines to ns_emitters.txt"
+end
+
+local function inspect_niagara_meshes()
+    local targets = {
+        { key = "earth", path = "/Game/Art/VFX/Library/Combat/Magic/Earth/Secondary/NS_Earth_Magic_Cast_Secondary.NS_Earth_Magic_Cast_Secondary" },
+        { key = "fire",  path = "/Game/Art/VFX/Library/Combat/Magic/Fire/Attack_Secondary/NS_Magic_Secondary_Fire_Cast.NS_Magic_Secondary_Fire_Cast" },
+    }
+    local lines = {}
+    local function push(s) lines[#lines + 1] = s end
+    local function arr_len(a)
+        local n = 0
+        pcall(function() n = a:GetArrayNum() end)
+        if n == 0 then pcall(function() n = a:Num() end) end
+        if n == 0 then pcall(function() n = #a end) end
+        return n
+    end
+    for _, t in ipairs(targets) do
+        push("=== " .. t.key .. ": " .. t.path .. " ===")
+        local ns = ns_find_asset(t.path)
+        if not is_valid(ns) then
+            push("  NOT LOADED")
+        else
+            pcall(function()
+                local handles = ns.EmitterHandles
+                for i = 1, arr_len(handles) do
+                    local ok_h, h = pcall(function() return cues_unwrap(handles[i]) end)
+                    if ok_h and h ~= nil then
+                        local ename, en = "?", "?"
+                        pcall(function() ename = cues_fname(h.Name) end)
+                        pcall(function() en = tostring(h.bIsEnabled) end)
+                        if en == "true" then
+                            pcall(function()
+                                local em = h.VersionedInstance.Emitter
+                                if not is_valid(em) then return end
+                                local vd = em.VersionData
+                                for v = 1, arr_len(vd) do
+                                    local vdata = cues_unwrap(vd[v])
+                                    if vdata ~= nil then
+                                        local rps = vdata.RendererProperties
+                                        for r = 1, arr_len(rps) do
+                                            local rp = cues_unwrap(rps[r])
+                                            if is_valid(rp) then
+                                                local rcls = cues_name(rp:GetClass())
+                                                local vis = "?"
+                                                pcall(function() vis = tostring(rp.RendererVisibility) end)
+                                                if rcls:find("MeshRenderer", 1, true) then
+                                                    local bov = "?"
+                                                    pcall(function() bov = tostring(rp.bOverrideMaterials) end)
+                                                    push(string.format("  [%d] %s v%d.r%d [MESH] vis=%s bOverrideMat=%s", i, ename, v, r, vis, bov))
+                                                    pcall(function()
+                                                        local meshes = rp.Meshes
+                                                        local mn = arr_len(meshes)
+                                                        for m = 1, mn do
+                                                            local mp = cues_unwrap(meshes[m])
+                                                            if mp ~= nil then
+                                                                local mname, sx, sy, sz = "nil", "?", "?", "?"
+                                                                pcall(function() if is_valid(mp.Mesh) then mname = cues_name(mp.Mesh) end end)
+                                                                pcall(function() sx = string.format("%.3f", mp.Scale.X or 0); sy = string.format("%.3f", mp.Scale.Y or 0); sz = string.format("%.3f", mp.Scale.Z or 0) end)
+                                                                push(string.format("    mesh[%d]=%s scale=(%s,%s,%s)", m, mname, sx, sy, sz))
+                                                            end
+                                                        end
+                                                    end)
+                                                elseif rcls:find("SpriteRenderer", 1, true) then
+                                                    local mat = "nil"
+                                                    pcall(function() if is_valid(rp.Material) then mat = cues_name(rp.Material) end end)
+                                                    push(string.format("  [%d] %s v%d.r%d [SPRITE] vis=%s mat=%s", i, ename, v, r, vis, mat))
+                                                else
+                                                    push(string.format("  [%d] %s v%d.r%d [%s] vis=%s", i, ename, v, r, rcls, vis))
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                            end)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+    local d = mod_paths.ipc_dir()
+    local body = table.concat(lines, "\n") .. "\n"
+    if d then pcall(mod_paths.write_atomic, d .. "\\ns_meshes.txt", body) end
+    print("[NS_MESHES]\n" .. body)
+    return "wrote " .. tostring(#lines) .. " lines to ns_meshes.txt"
+end
+
+local _ns_orig_mat = {}
+local _ns_mids = {}
+
+local function safe_fname(s)
+    if FName ~= nil then
+        local ok, fn = pcall(function() return FName(tostring(s)) end)
+        if ok and fn ~= nil then return fn end
+    end
+    return nil
+end
+
+local function dump_mat_params(mat, arr_len)
+    local lines = {}
+    local cur = mat
+    local depth = 0
+    while is_valid(cur) and depth < 5 do
+        local bm = "?"
+        pcall(function() bm = tostring(cur:GetBlendMode()) end)
+        lines[#lines + 1] = string.format("  [d=%d] %s blendMode=%s", depth, cues_name(cur), bm)
+        pcall(function()
+            local sp = cur.ScalarParameterValues
+            local sn = arr_len(sp)
+            for i = 1, sn do
+                local pv = cues_unwrap(sp[i])
+                if pv ~= nil then
+                    local pn, val = "?", "?"
+                    pcall(function() pn = cues_fname(pv.ParameterInfo.Name) end)
+                    pcall(function() val = tostring(pv.ParameterValue) end)
+                    lines[#lines + 1] = string.format("    scalar: %s = %s", pn, val)
+                end
+            end
+        end)
+        pcall(function()
+            local vp = cur.VectorParameterValues
+            local vn = arr_len(vp)
+            for i = 1, vn do
+                local pv = cues_unwrap(vp[i])
+                if pv ~= nil then
+                    local pn, val = "?", "?"
+                    pcall(function() pn = cues_fname(pv.ParameterInfo.Name) end)
+                    pcall(function()
+                        local c = pv.ParameterValue
+                        val = string.format("(%.3f,%.3f,%.3f,%.3f)", c.R or 0, c.G or 0, c.B or 0, c.A or 0)
+                    end)
+                    lines[#lines + 1] = string.format("    vector: %s = %s", pn, val)
+                end
+            end
+        end)
+        pcall(function()
+            local tp = cur.TextureParameterValues
+            local tn = arr_len(tp)
+            for i = 1, tn do
+                local pv = cues_unwrap(tp[i])
+                if pv ~= nil then
+                    local pn, val = "?", "nil"
+                    pcall(function() pn = cues_fname(pv.ParameterInfo.Name) end)
+                    pcall(function() if is_valid(pv.ParameterValue) then val = cues_name(pv.ParameterValue) end end)
+                    lines[#lines + 1] = string.format("    texture: %s = %s", pn, val)
+                end
+            end
+        end)
+        local nxt = nil
+        pcall(function() nxt = cur.Parent end)
+        if not is_valid(nxt) or nxt == cur then break end
+        cur = nxt
+        depth = depth + 1
+    end
+    return table.concat(lines, "\n")
+end
+
+local function tweak_niagara_renderer(elem, emitter_name, prop, a1, a2, a3)
+    local path = nil
+    if elem == "earth" then
+        path = "/Game/Art/VFX/Library/Combat/Magic/Earth/Secondary/NS_Earth_Magic_Cast_Secondary.NS_Earth_Magic_Cast_Secondary"
+    elseif elem == "fire" then
+        path = "/Game/Art/VFX/Library/Combat/Magic/Fire/Attack_Secondary/NS_Magic_Secondary_Fire_Cast.NS_Magic_Secondary_Fire_Cast"
+    else
+        return false, "elem must be earth or fire"
+    end
+    local ns = ns_find_asset(path)
+    if not is_valid(ns) then return false, "asset not loaded" end
+    local function arr_len(a)
+        local n = 0
+        pcall(function() n = a:GetArrayNum() end)
+        if n == 0 then pcall(function() n = a:Num() end) end
+        if n == 0 then pcall(function() n = #a end) end
+        return n
+    end
+    local msgs = {}
+    local changed = 0
+    pcall(function()
+        local handles = ns.EmitterHandles
+        for i = 1, arr_len(handles) do
+            local h = cues_unwrap(handles[i])
+            if h ~= nil then
+                local ename = ""
+                pcall(function() ename = cues_fname(h.Name) end)
+                if ename:lower() == emitter_name:lower() then
+                    local em = h.VersionedInstance.Emitter
+                    if is_valid(em) then
+                        local vd = em.VersionData
+                        for v = 1, arr_len(vd) do
+                            local vdata = cues_unwrap(vd[v])
+                            if vdata ~= nil then
+                                local rps = vdata.RendererProperties
+                                for r = 1, arr_len(rps) do
+                                    local rp = cues_unwrap(rps[r])
+                                    if is_valid(rp) then
+                                        if prop == "vis" then
+                                            local val = math.floor(tonumber(a1) or 0)
+                                            local old = "?"
+                                            pcall(function() old = tostring(rp.RendererVisibility) end)
+                                            local ok_s, err_s = pcall(function() rp.RendererVisibility = val end)
+                                            local now = "?"
+                                            pcall(function() now = tostring(rp.RendererVisibility) end)
+                                            msgs[#msgs + 1] = string.format("%s.v%d.r%d.vis: %s->%s(ok=%s)", ename, v, r, old, now, tostring(ok_s))
+                                            if ok_s then changed = changed + 1 end
+                                        elseif prop == "scale" then
+                                            local sx = tonumber(a1) or 1.0
+                                            local sy = tonumber(a2) or sx
+                                            local sz = tonumber(a3) or sx
+                                            local meshes = rp.Meshes
+                                            local mn = arr_len(meshes)
+                                            for m = 1, mn do
+                                                local mp = cues_unwrap(meshes[m])
+                                                if mp ~= nil then
+                                                    local ok_s, err_s = pcall(function() mp.Scale = { X = sx, Y = sy, Z = sz } end)
+                                                    local rx, ry, rz = "?", "?", "?"
+                                                    pcall(function() rx = string.format("%.3f", mp.Scale.X or 0); ry = string.format("%.3f", mp.Scale.Y or 0); rz = string.format("%.3f", mp.Scale.Z or 0) end)
+                                                    msgs[#msgs + 1] = string.format("%s.m%d.scale=(%s,%s,%s)(ok=%s err=%s)", ename, m, rx, ry, rz, tostring(ok_s), tostring(err_s))
+                                                    if ok_s then changed = changed + 1 end
+                                                end
+                                            end
+                                        elseif prop == "mat" then
+                                            local key = elem .. ":" .. ename .. ":v" .. v .. ":r" .. r
+                                            if a1 == "restore" then
+                                                local orig = _ns_orig_mat[key]
+                                                if is_valid(orig) then
+                                                    local ok_s, err_s = pcall(function() rp.Material = orig end)
+                                                    msgs[#msgs + 1] = string.format("%s.mat restored=%s(ok=%s)", ename, cues_name(orig), tostring(ok_s))
+                                                    if ok_s then changed = changed + 1 end
+                                                else
+                                                    msgs[#msgs + 1] = ename .. ".mat no saved orig"
+                                                end
+                                            else
+                                                local mobj = ns_find_asset(tostring(a1 or ""))
+                                                if not is_valid(mobj) then
+                                                    msgs[#msgs + 1] = "mat not found: " .. tostring(a1)
+                                                else
+                                                    if not is_valid(_ns_orig_mat[key]) then
+                                                        pcall(function() _ns_orig_mat[key] = rp.Material end)
+                                                    end
+                                                    local ok_s, err_s = pcall(function() rp.Material = mobj end)
+                                                    local now = "?"
+                                                    pcall(function() now = cues_name(rp.Material) end)
+                                                    msgs[#msgs + 1] = string.format("%s.mat=%s(ok=%s err=%s)", ename, now, tostring(ok_s), tostring(err_s))
+                                                    if ok_s then changed = changed + 1 end
+                                                end
+                                            end
+                                        elseif prop == "subimg" then
+                                            local sx = tonumber(a1) or 1.0
+                                            local sy = tonumber(a2) or sx
+                                            local ox, oy = "?", "?"
+                                            pcall(function() ox = tostring(rp.SubImageSize.X); oy = tostring(rp.SubImageSize.Y) end)
+                                            local ok_s, err_s = pcall(function() rp.SubImageSize = { X = sx, Y = sy } end)
+                                            local nx, ny = "?", "?"
+                                            pcall(function() nx = tostring(rp.SubImageSize.X); ny = tostring(rp.SubImageSize.Y) end)
+                                            msgs[#msgs + 1] = string.format("%s.SubImageSize: (%s,%s)->(%s,%s)(ok=%s err=%s)", ename, ox, oy, nx, ny, tostring(ok_s), tostring(err_s))
+                                            if ok_s then changed = changed + 1 end
+                                        elseif prop == "mat_params" then
+                                            local mat = nil
+                                            pcall(function() mat = rp.Material end)
+                                            if not is_valid(mat) then
+                                                msgs[#msgs + 1] = ename .. ".mat=invalid"
+                                            else
+                                                local body = dump_mat_params(mat, arr_len)
+                                                local d = mod_paths.ipc_dir()
+                                                if d then pcall(mod_paths.write_atomic, d .. "\\ns_mat_params.txt", body .. "\n") end
+                                                print("[NS_MAT_PARAMS]\n" .. body .. "\n")
+                                                msgs[#msgs + 1] = ename .. ".mat_params -> ipc/ns_mat_params.txt"
+                                                changed = changed + 1
+                                            end
+                                        elseif prop == "mid_zero" then
+                                            local key = elem .. ":" .. ename .. ":v" .. v .. ":r" .. r
+                                            local orig = _ns_orig_mat[key]
+                                            if not is_valid(orig) then
+                                                pcall(function() orig = rp.Material end)
+                                                if is_valid(orig) then _ns_orig_mat[key] = orig end
+                                            end
+                                            if not is_valid(orig) then
+                                                msgs[#msgs + 1] = ename .. ".orig_mat invalid"
+                                            else
+                                                local kml = ns_find_asset("/Script/Engine.Default__KismetMaterialLibrary")
+                                                local pc = nil
+                                                if FindAllOf then
+                                                    local ok_f, pcs = pcall(FindAllOf, "PlayerController")
+                                                    if ok_f and pcs and #pcs > 0 and is_valid(pcs[1]) then pc = pcs[1] end
+                                                end
+                                                local wc = is_valid(pc) and pc or rp
+                                                local mid = nil
+                                                local ok_m, m_or_err = pcall(function()
+                                                    return kml:CreateDynamicMaterialInstance(wc, orig, safe_fname("MID_Hidden_" .. ename), 0)
+                                                end)
+                                                if ok_m and is_valid(m_or_err) then mid = m_or_err end
+                                                if not is_valid(mid) then
+                                                    msgs[#msgs + 1] = "CreateMID failed: " .. tostring(m_or_err)
+                                                else
+                                                    local set_list = {}
+                                                    local targets = {}
+                                                    if a1 and a1 ~= "" then
+                                                        for p in tostring(a1):gmatch("[^,]+") do targets[#targets + 1] = p end
+                                                    else
+                                                        targets = { "Opacity", "Alpha", "Emissive", "EmissiveIntensity", "EmissiveStrength", "Intensity", "Brightness", "Glow", "Scale", "Fade" }
+                                                    end
+                                                    for _, pname in ipairs(targets) do
+                                                        local fn = safe_fname(pname)
+                                                        if fn then
+                                                            local ok_sp = pcall(function() mid:SetScalarParameterValue(fn, 0.0) end)
+                                                            if ok_sp then set_list[#set_list + 1] = pname end
+                                                        end
+                                                    end
+                                                    -- Also zero any explicit Color/Emissive vector params passed via a2 (comma-separated)
+                                                    if a2 and a2 ~= "" then
+                                                        for pname in tostring(a2):gmatch("[^,]+") do
+                                                            local fn = safe_fname(pname)
+                                                            if fn then
+                                                                pcall(function() mid:SetVectorParameterValue(fn, { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }) end)
+                                                                set_list[#set_list + 1] = pname .. "(vec)"
+                                                            end
+                                                        end
+                                                    end
+                                                    _ns_mids[key] = mid
+                                                    local ok_s, err_s = pcall(function() rp.Material = mid end)
+                                                    msgs[#msgs + 1] = string.format("%s.mid=%s ok=%s zeroed=[%s]", ename, cues_name(mid), tostring(ok_s), table.concat(set_list, ","))
+                                                    if ok_s then changed = changed + 1 end
+                                                end
+                                            end
+                                        elseif prop == "platforms" then
+                                            -- Placeholder: read-only inspect
+                                            msgs[#msgs + 1] = string.format("%s.v%d.r%d read-only", ename, v, r)
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    return changed > 0, string.format("changed=%d %s", changed, table.concat(msgs, " | "))
+end
+
+-- Safe bounded walk of the player's own Mesh children (NO global FindAllOf!).
+local function find_child_niagara(comp, target_substr, depth)
+    if not is_valid(comp) or depth > 3 then return nil end
+    local num = 0
+    local ok_n = pcall(function() num = comp:GetNumChildrenComponents() end)
+    if not ok_n or type(num) ~= "number" then return nil end
+    if num > 64 then num = 64 end
+    for i = 0, num - 1 do
+        local ok_c, child = pcall(function() return comp:GetChildComponent(i) end)
+        if ok_c and is_valid(child) then
+            local ok_a, asset = pcall(function() return child:GetAsset() end)
+            if ok_a and is_valid(asset) then
+                local an = cues_name(asset)
+                if an:find(target_substr, 1, true) then
+                    return child
+                end
+            end
+            local deeper = find_child_niagara(child, target_substr, depth + 1)
+            if deeper then return deeper end
+        end
+    end
+    return nil
+end
+
+local function apply_ns_ctrl(elem, inst_raw)
+    local cfg = _ns_ctrl[elem]
+    if not cfg then return end
+    local substr = (elem == "earth") and "NS_Earth_Magic_Cast_Secondary" or "NS_Magic_Secondary_Fire_Cast"
+    local my_gen = (_ns_ctrl_gen[elem] or 0) + 1
+    _ns_ctrl_gen[elem] = my_gen
+    local inst = cues_unwrap(inst_raw)
+    if not (ExecuteWithDelay and ExecuteInGameThread) then return end
+
+    local function log_nc(msg)
+        cues_log(string.format("NS_CTRL[%s#%d] %s", elem, my_gen, msg))
+    end
+
+    local function try_find(attempt)
+        if my_gen ~= _ns_ctrl_gen[elem] or _ns_ctrl[elem] ~= cfg then return end
+        local mesh = nil
+        if is_valid(inst) then
+            pcall(function() mesh = inst.Mesh end)
+        end
+        if not is_valid(mesh) then
+            log_nc("inst.Mesh invalid")
+            return
+        end
+        local nc = find_child_niagara(mesh, substr, 0)
+        if not is_valid(nc) then
+            if attempt < 4 then
+                ExecuteWithDelay(150, function()
+                    ExecuteInGameThread(function() try_find(attempt + 1) end)
+                end)
+            else
+                log_nc("component not found on Mesh after retries for " .. substr)
+            end
+            return
+        end
+        local mode, paused, dil, age, active = "?", "?", "?", "?", "?"
+        pcall(function() mode = tostring(nc:GetAgeUpdateMode()) end)
+        pcall(function() paused = tostring(nc:IsPaused()) end)
+        pcall(function() dil = tostring(nc:GetCustomTimeDilation()) end)
+        pcall(function() age = tostring(nc:GetDesiredAge()) end)
+        pcall(function() active = tostring(nc:IsActive()) end)
+        log_nc(string.format("FOUND nc=%s active=%s mode=%s paused=%s dil=%s desiredAge=%s action=%s",
+            cues_name(nc), active, mode, paused, dil, age, tostring(cfg.action)))
+
+        local act = cfg.action
+        if act == "info" then
+            return
+        elseif act == "pause" then
+            local ok, err = pcall(function() nc:SetPaused(true) end)
+            log_nc("SetPaused(true) ok=" .. tostring(ok) .. " err=" .. tostring(err))
+        elseif act == "dilation" then
+            local v = tonumber(cfg.a1) or 0.5
+            local ok, err = pcall(function() nc:SetCustomTimeDilation(v) end)
+            log_nc(string.format("SetCustomTimeDilation(%.3f) ok=%s err=%s", v, tostring(ok), tostring(err)))
+        elseif act == "hold_age" then
+            local v = tonumber(cfg.a1) or 1.0
+            local ok1, e1 = pcall(function() nc:SetAgeUpdateMode(1) end)
+            local ok2, e2 = pcall(function() nc:SetDesiredAge(v) end)
+            log_nc(string.format("HoldAge(%.3f) modeOk=%s(%s) ageOk=%s(%s)", v, tostring(ok1), tostring(e1), tostring(ok2), tostring(e2)))
+        elseif act == "loop_age" then
+            local a_start = tonumber(cfg.a1) or 0.5
+            local a_end = tonumber(cfg.a2) or 1.5
+            local step_ms = math.max(33, math.floor(tonumber(cfg.a3) or 50))
+            local step_s = step_ms / 1000.0
+            local cur = a_start
+            pcall(function() nc:SetAgeUpdateMode(1) end)
+            local max_ticks = math.ceil(8000 / step_ms)
+            local ticks = 0
+            local function tick_loop()
+                if my_gen ~= _ns_ctrl_gen[elem] or _ns_ctrl[elem] ~= cfg then return end
+                if not is_valid(nc) or ticks >= max_ticks then return end
+                local is_act = true
+                pcall(function() is_act = nc:IsActive() == true end)
+                if not is_act then return end
+                pcall(function() nc:SetDesiredAge(cur) end)
+                cur = cur + step_s
+                if cur > a_end then cur = a_start end
+                ticks = ticks + 1
+                ExecuteWithDelay(step_ms, function()
+                    ExecuteInGameThread(tick_loop)
+                end)
+            end
+            log_nc(string.format("LoopAge [%.2f..%.2f] step=%dms maxTicks=%d", a_start, a_end, step_ms, max_ticks))
+            tick_loop()
+        elseif act == "reset" then
+            local interval_ms = math.max(250, math.floor(tonumber(cfg.a1) or 1500))
+            local count = 0
+            local function do_reset()
+                if my_gen ~= _ns_ctrl_gen[elem] or _ns_ctrl[elem] ~= cfg then return end
+                if not is_valid(nc) or count >= 5 then return end
+                local is_act = true
+                pcall(function() is_act = nc:IsActive() == true end)
+                if not is_act then return end
+                local ok, err = pcall(function() nc:ResetSystem() end)
+                count = count + 1
+                log_nc(string.format("ResetSystem #%d ok=%s err=%s", count, tostring(ok), tostring(err)))
+                if count < 5 then
+                    ExecuteWithDelay(interval_ms, function()
+                        ExecuteInGameThread(do_reset)
+                    end)
+                end
+            end
+            do_reset()
+        elseif act == "param_float" then
+            local pname = tostring(cfg.a1 or "")
+            local pval = tonumber(cfg.a2) or 0.0
+            local ok, err = pcall(function() nc:SetNiagaraVariableFloat(pname, pval) end)
+            log_nc(string.format("SetNiagaraVariableFloat(%s, %.3f) ok=%s err=%s", pname, pval, tostring(ok), tostring(err)))
+        elseif act == "param_bool" then
+            local pname = tostring(cfg.a1 or "")
+            local pval = (cfg.a2 == "1" or cfg.a2 == "true")
+            local ok, err = pcall(function() nc:SetNiagaraVariableBool(pname, pval) end)
+            log_nc(string.format("SetNiagaraVariableBool(%s, %s) ok=%s err=%s", pname, tostring(pval), tostring(ok), tostring(err)))
+        elseif act == "param_int" then
+            local pname = tostring(cfg.a1 or "")
+            local pval = math.floor(tonumber(cfg.a2) or 0)
+            local ok, err = pcall(function() nc:SetNiagaraVariableInt(pname, pval) end)
+            log_nc(string.format("SetNiagaraVariableInt(%s, %d) ok=%s err=%s", pname, pval, tostring(ok), tostring(err)))
+        elseif act == "stop" then
+            local ok, err = pcall(function() nc:Deactivate() end)
+            log_nc("Deactivate() ok=" .. tostring(ok) .. " err=" .. tostring(err))
+        else
+            log_nc("unknown action: " .. tostring(act))
+        end
+    end
+
+    local delay_ms = math.max(0, math.floor(tonumber(cfg.delay_ms) or 700))
+    ExecuteWithDelay(delay_ms, function()
+        ExecuteInGameThread(function() try_find(1) end)
+    end)
+end
 local _cues_poll_gen = 0
 local _cues_mute_substr = nil
 local _cues_hidevfx_substr = nil
@@ -457,6 +1115,7 @@ local function install_cues_watch()
     -- Window triggers
     h("/Game/Gameplay/Character/Player/Spells/Combat/Earth/BP_SMBG_EarthTremorAOE.BP_SMBG_EarthTremorAOE_C:Init", function(_s, _i, aa_p)
         cues_open_window("Earth_HOLD", 10.0, cues_unwrap(aa_p))
+        if _ns_ctrl.earth then apply_ns_ctrl("earth", _i) end
     end)
     h("/Game/Gameplay/Character/Player/Spells/Combat/Water/BP_SMBG_WaterHealAOE.BP_SMBG_WaterHealAOE_C:Init", function(_s, _i, aa_p)
         cues_open_window("Water_HOLD", 10.0, cues_unwrap(aa_p))
@@ -467,6 +1126,7 @@ local function install_cues_watch()
         pcall(function() dname = cues_name(aa.Data) end)
         if dname:find("Fire_HOLD", 1, true) then
             cues_open_window("Fire_HOLD", 10.0, aa)
+            if _ns_ctrl.fire then apply_ns_ctrl("fire", _i) end
         elseif dname:find("Air_HOLD", 1, true) then
             cues_open_window("Air_HOLD", 10.0, aa)
         end
@@ -605,6 +1265,78 @@ function M.set_enabled(arg)
     local hooks, err = get_hooks()
     if s == "cues_dump" then
         return true, dump_charge_montages()
+    elseif s == "ns_inspect" then
+        if ExecuteInGameThread then
+            ExecuteInGameThread(function() pcall(inspect_niagara_systems) end)
+            return true, "queued ns_inspect -> ipc/ns_inspect.txt"
+        end
+        return true, inspect_niagara_systems()
+    elseif s == "ns_emitters" then
+        if ExecuteInGameThread then
+            ExecuteInGameThread(function() pcall(inspect_niagara_emitters) end)
+            return true, "queued ns_emitters -> ipc/ns_emitters.txt"
+        end
+        return true, inspect_niagara_emitters()
+    elseif s == "ns_meshes" then
+        if ExecuteInGameThread then
+            ExecuteInGameThread(function() pcall(inspect_niagara_meshes) end)
+            return true, "queued ns_meshes -> ipc/ns_meshes.txt"
+        end
+        return true, inspect_niagara_meshes()
+    elseif s:sub(1, 8) == "ns_mesh " then
+        local rest = tostring(arg or ""):sub(9):gsub("^%s+", ""):gsub("%s+$", "")
+        local parts = {}
+        for tok in rest:gmatch("%S+") do parts[#parts + 1] = tok end
+        local elem = (parts[1] or ""):lower()
+        local ename = parts[2]
+        local prop = (parts[3] or ""):lower()
+        if not (elem == "earth" or elem == "fire") or not ename or (prop ~= "vis" and prop ~= "scale" and prop ~= "mat" and prop ~= "mat_params" and prop ~= "mid_zero" and prop ~= "subimg") then
+            return false, "usage: ns_mesh <earth|fire> <emitterName> <vis <uint>|scale <x> [y] [z]|mat <assetPath|restore>|mat_params|mid_zero [scalars] [vectors]|subimg <x> [y]>"
+        end
+        if ExecuteInGameThread then
+            ExecuteInGameThread(function()
+                local ok_r, info_r = tweak_niagara_renderer(elem, ename, prop, parts[4], parts[5], parts[6])
+                print("[NS_MESH] " .. tostring(ok_r) .. " " .. tostring(info_r) .. "\n")
+                local d = mod_paths.ipc_dir()
+                if d then pcall(mod_paths.write_atomic, d .. "\\ns_mesh_last.txt", tostring(ok_r) .. " " .. tostring(info_r) .. "\n") end
+            end)
+            return true, string.format("queued ns_mesh %s %s %s", elem, ename, prop)
+        end
+        return tweak_niagara_renderer(elem, ename, prop, parts[4], parts[5], parts[6])
+    elseif s:sub(1, 8) == "ns_ctrl " then
+        local rest = tostring(arg or ""):sub(9):gsub("^%s+", ""):gsub("%s+$", "")
+        local parts = {}
+        for tok in rest:gmatch("%S+") do parts[#parts + 1] = tok end
+        local first = (parts[1] or ""):lower()
+        if first == "off" or first == "clear" then
+            _ns_ctrl.earth = nil
+            _ns_ctrl.fire = nil
+            _ns_ctrl_gen.earth = (_ns_ctrl_gen.earth or 0) + 1
+            _ns_ctrl_gen.fire = (_ns_ctrl_gen.fire or 0) + 1
+            return true, "ns_ctrl cleared"
+        elseif first == "status" then
+            local function fmt(e)
+                local c = _ns_ctrl[e]
+                if not c then return e .. "=off" end
+                return string.format("%s=%s@%sms(%s,%s,%s)", e, c.action, c.delay_ms, tostring(c.a1), tostring(c.a2), tostring(c.a3))
+            end
+            return true, fmt("earth") .. " | " .. fmt("fire")
+        elseif (first == "earth" or first == "fire") and parts[2] == "off" then
+            _ns_ctrl[first] = nil
+            _ns_ctrl_gen[first] = (_ns_ctrl_gen[first] or 0) + 1
+            return true, "ns_ctrl " .. first .. " cleared"
+        elseif (first == "earth" or first == "fire") and parts[2] and parts[3] then
+            _ns_ctrl[first] = {
+                delay_ms = parts[2],
+                action = parts[3]:lower(),
+                a1 = parts[4],
+                a2 = parts[5],
+                a3 = parts[6],
+            }
+            return true, string.format("ns_ctrl %s set: delay=%s action=%s a1=%s a2=%s a3=%s",
+                first, parts[2], parts[3], tostring(parts[4]), tostring(parts[5]), tostring(parts[6]))
+        end
+        return false, "usage: ns_ctrl <off|status|<earth|fire> <delay_ms> <info|pause|dilation|hold_age|loop_age|reset|param_float|param_bool|param_int|stop> [args...]>"
     elseif s:sub(1, 5) == "play " then
         local sp = tostring(arg or ""):sub(6):gsub("^%s+", ""):gsub("%s+$", "")
         local short = sp:match("[^%.]+$") or sp

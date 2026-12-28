@@ -8,3 +8,11 @@ RSDWTools/ipc/widgets.json
 RSDWTools/ipc/vfx_charge_scale.state
 RSDWTools/ipc/actor_info.json
 RSDWTools/ipc/cdo_deep_log.txt
+RSDWTools/ipc/cues_dump.txt
+RSDWTools/ipc/cues_log.txt
+RSDWTools/ipc/ns_emitters.txt
+RSDWTools/ipc/ns_inspect.txt
+RSDWTools/ipc/ns_mat_params.txt
+RSDWTools/ipc/ns_mesh_last.txt
+RSDWTools/ipc/ns_meshes.txt
+RSDWTools/ipc/ns_renderer_last.txt
