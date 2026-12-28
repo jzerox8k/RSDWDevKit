@@ -3888,6 +3888,351 @@
       ],
       "show_apply_all": false,
       "sub_kits": []
+    },
+    {
+      "name": "Audio Cue Audition (TEMP)",
+      "folders": [
+        {
+          "name": "Play: AnimaFullyCharged_Earth (our hook)",
+          "mods": [
+            {
+              "name": "Play: AnimaFullyCharged_Earth (our hook)",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Player/StatusEffects/MSS_Pl_Status_AnimaFullyCharged_Earth.MSS_Pl_Status_AnimaFullyCharged_Earth",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "hotkey": "ONE",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ],
+          "color": "#7FB3D5"
+        },
+        {
+          "name": "Play: AnimaFullyCharged_Fire (our hook)",
+          "mods": [
+            {
+              "name": "Play: AnimaFullyCharged_Fire (our hook)",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Player/StatusEffects/MSS_Pl_Status_AnimaFullyCharged_Fire.MSS_Pl_Status_AnimaFullyCharged_Fire",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "hotkey": "TWO",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ],
+          "color": "#7FB3D5"
+        },
+        {
+          "name": "Play: AnimaFullyCharged_Water (our hook)",
+          "mods": [
+            {
+              "name": "Play: AnimaFullyCharged_Water (our hook)",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Player/StatusEffects/MSS_Pl_Status_AnimaFullyCharged_Water.MSS_Pl_Status_AnimaFullyCharged_Water",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "THREE",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: AnimaFullyCharged_Air (our hook)",
+          "mods": [
+            {
+              "name": "Play: AnimaFullyCharged_Air (our hook)",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Player/StatusEffects/MSS_Pl_Status_AnimaFullyCharged_Air.MSS_Pl_Status_AnimaFullyCharged_Air",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "FOUR",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: StatusFX_AnimaCharge",
+          "mods": [
+            {
+              "name": "Play: StatusFX_AnimaCharge",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Player/StatusEffects/MSS_Pl_StatusFX_AnimaCharge.MSS_Pl_StatusFX_AnimaCharge",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "FIVE",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Earth_Secondary_Charge",
+          "mods": [
+            {
+              "name": "Play: Earth_Secondary_Charge",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/EarthMagic/MSS_Co_Ma_Earth_Secondary_Charge.MSS_Co_Ma_Earth_Secondary_Charge",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "SIX",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Earth_Secondary_ChargeLoop",
+          "mods": [
+            {
+              "name": "Play: Earth_Secondary_ChargeLoop",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/EarthMagic/MSS_Co_Ma_Earth_Secondary_ChargeLoop.MSS_Co_Ma_Earth_Secondary_ChargeLoop",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "SEVEN",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: AW_Earth_Secondary_Charged",
+          "mods": [
+            {
+              "name": "Play: AW_Earth_Secondary_Charged",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/SoundWaves/SFX/Player/Local/Pl_Combat/Magic/EarthMagic/AW_Co_Ma_Earth_Secondary_Charged.AW_Co_Ma_Earth_Secondary_Charged",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "EIGHT",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Earth_Orb_Charged",
+          "mods": [
+            {
+              "name": "Play: Earth_Orb_Charged",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/EarthMagic/MSS_Co_Ma_Earth_Orb_Charged.MSS_Co_Ma_Earth_Orb_Charged",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "NINE",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Fire_Secondary_ChargeLoop",
+          "mods": [
+            {
+              "name": "Play: Fire_Secondary_ChargeLoop",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/FireMagic/MSS_Co_Ma_Fire_Secondary_ChargeLoop.MSS_Co_Ma_Fire_Secondary_ChargeLoop",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "ZERO",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Water_Orb_MaxCharge",
+          "mods": [
+            {
+              "name": "Play: Water_Orb_MaxCharge",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/WaterMagic/MSS_Co_Ma_Water_Orb_MaxCharge.MSS_Co_Ma_Water_Orb_MaxCharge",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "OEM_MINUS",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Water_Secondary_Charge",
+          "mods": [
+            {
+              "name": "Play: Water_Secondary_Charge",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/WaterMagic/MSS_Co_Ma_Water_Secondary_Charge.MSS_Co_Ma_Water_Secondary_Charge",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "OEM_PLUS",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Play: Water_Secondary_Cast",
+          "mods": [
+            {
+              "name": "Play: Water_Secondary_Cast",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale play /Game/Audio/MetasoundSources/Combat/Magic/WaterMagic/MSS_Co_Ma_Water_Secondary_Cast.MSS_Co_Ma_Water_Secondary_Cast",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FB3D5",
+          "hotkey": "BACKSPACE",
+          "hotkey_mode": "set",
+          "modifiers": [
+            "LEFT_SHIFT"
+          ]
+        },
+        {
+          "name": "Mute: Water_Orb_MaxCharge",
+          "mods": [
+            {
+              "name": "Mute: Water_Orb_MaxCharge",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale mute water_orb_maxcharge",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#E0A040"
+        },
+        {
+          "name": "Mute: Fire_Secondary_ChargeLoop",
+          "mods": [
+            {
+              "name": "Mute: Fire_Secondary_ChargeLoop",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale mute fire_secondary_chargeloop",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#E0A040"
+        },
+        {
+          "name": "Mute: Earth_Secondary_Charge",
+          "mods": [
+            {
+              "name": "Mute: Earth_Secondary_Charge",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale mute earth_secondary_charge",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#E0A040"
+        },
+        {
+          "name": "Mute: Clear",
+          "mods": [
+            {
+              "name": "Mute: Clear",
+              "class": "",
+              "reach_spec": "",
+              "field": "",
+              "value": "world.vfx_charge_scale mute clear",
+              "type": "",
+              "ue_type": "",
+              "kind": "raw"
+            }
+          ],
+          "color": "#7FBF45"
+        }
+      ],
+      "show_apply_all": false,
+      "color": "#9B8CE8",
+      "sub_kits": []
     }
   ]
 }
