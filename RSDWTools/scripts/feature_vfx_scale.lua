@@ -1471,7 +1471,7 @@ end
 -- game launch won't silently enable the hooks before the user clicks Apply.
 function M.restore_if_enabled()
     pcall(dump_charge_montages)
-    pcall(install_cues_watch)
+    -- Diagnostic hook pack stays opt-in (`world.vfx_charge_scale cues_watch`) to avoid UE4SS.dll hook contention.
     if ExecuteInGameThread then
         ExecuteInGameThread(function()
             stop_matching_audio({ "chargeloop", "animacharge", "secondary_charge", "water_orb_maxcharge", "water_secondary_cast" })
